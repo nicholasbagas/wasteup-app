@@ -1,0 +1,88 @@
+export interface Profile {
+  id: string;
+  full_name: string;
+  username: string | null;
+  email: string | null;
+  avatar_url: string | null;
+  notify_push: boolean;
+  created_at: string;
+}
+export interface Wallet {
+  user_id: string;
+  balance: number;
+  total_earned: number;
+  total_spent: number;
+  total_bottles: number;
+  total_weight_g: number;
+  updated_at: string;
+}
+export interface Machine {
+  id: string;
+  machine_code: string;
+  machine_name: string;
+  location: string;
+  latitude: number | null;
+  longitude: number | null;
+  online_status: string;
+  last_seen_at: string | null;
+  fill_percentage: number;
+  operational_status: 'active' | 'full' | 'maintenance' | 'inactive';
+  firmware_version: string | null;
+  is_online?: boolean;
+}
+export interface SessionRow {
+  id: string;
+  user_id: string | null;
+  machine_id: string;
+  origin: 'app' | 'anonymous';
+  session_status: 'pending' | 'active' | 'ended' | 'expired';
+  started_at: string;
+  activated_at: string | null;
+  ended_at: string | null;
+  end_reason: string | null;
+  last_activity_at: string;
+  total_bottles: number;
+  total_rejected: number;
+  total_weight: number;
+  total_volume: number;
+  total_points: number;
+}
+export interface Deposit {
+  id: string;
+  local_id: string;
+  session_id: string;
+  user_id: string | null;
+  machine_id: string;
+  barcode: string | null;
+  product_id: string | null;
+  material: string | null;
+  volume_ml: number | null;
+  weight_g: number | null;
+  weight_used_g: number | null;
+  diameter_mm: number | null;
+  barcode_read: boolean;
+  barcode_factor: number;
+  campaign_multiplier: number;
+  metal_detected: boolean;
+  accepted: boolean;
+  rejection_code: string | null;
+  rejection_reason: string | null;
+  points: number;
+  status: 'pending' | 'success' | 'rejected' | 'awaiting_sync';
+  flagged: boolean;
+  flag_reason: string | null;
+  measured_at: string | null;
+  created_at: string;
+  machines?: { machine_name: string; machine_code: string } | null;
+  products?: { product_name: string } | null;
+}
+export interface LedgerRow {
+  id: string;
+  user_id: string;
+  transaction_type: 'deposit' | 'claim' | 'admin_adjustment' | 'redeem';
+  reference_id: string;
+  points_change: number;
+  balance_after: number;
+  note: string | null;
+  created_at: string;
+}

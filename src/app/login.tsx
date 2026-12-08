@@ -1,0 +1,53 @@
+import { router } from 'expo-router';
+import React, { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { MiniBin } from '@/components/BinIllustration';
+import { Banner, Button, Field, Screen } from '@/components/ui';
+import { isConfigured } from '@/lib/config';
+import { supabase } from '@/lib/supabase';
+import { colors, font, space } from '@/theme';
+import { authErrorText } from '@/lib/authErrors';
+
+export default function Login() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const submit = async () => {
+    setErr(null);
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setErr('Masukkan email yang valid.');
+    if (password.length < 8) return setErr('Password minimal 8 karakter.');
+    setBusy(true);
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+    setBusy(false);
+    if (error) setErr(authErrorText(error.message));
+    else router.replace('/home');
+  };
+
+  return (
+    <Screen bg={colors.white}>
+      <View style={{ alignItems: 'center', marginTop: space.xl, marginBottom: space.xl }}>
+        <MiniBin size={72} />
+        <Text style={[font.h1, { marginTop: space.md }]}>Masuk ke WasteUp</Text>
+        <Text style={font.small}>Your Waste, Your Value.</Text>
+      </View>
+      {!isConfigured ? (
+        <Banner tone="warning" icon="construct" text="Server WasteUp belum dikonfigurasi di build ini (EXPO_PUBLIC_SUPABASE_URL kosong). Login belum bisa dipakai, tetapi Mode Demo tetap tersedia." />
+      ) : null}
+      <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="nama@email.com" />
+      <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" placeholder="Minimal 8 karakter" error={err} />
+      <Pressable onPress={() => router.push('/forgot')} style={{ alignSelf: 'flex-end', marginBottom: space.lg }}>
+        <Text style={{ color: colors.primary, fontWeight: '700' }}>Lupa password?</Text>
+      </Pressable>
+      <Button title="Masuk" onPress={submit} loading={busy} disabled={!isConfigured} big />
+      <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: space.lg }}>
+        <Text style={font.small}>Belum punya akun? </Text>
+        <Pressable onPress={() => router.push('/register')}><Text style={{ color: colors.primary, fontWeight: '700' }}>Daftar</Text></Pressable>
+      </View>
+      <View style={{ height: 1, backgroundColor: colors.border, marginVertical: space.xl }} />
+      <Button title="Coba Mode Demo (simulasi)" variant="ghost" icon="flask-outline" onPress={() => router.push('/demo')} />
+      <Button title="Cara kerja mesin WasteUp" variant="ghost" icon="information-circle-outline" onPress={() => router.push('/how-it-works')} style={{ marginTop: space.sm }} />
+    </Screen>
+  );
+}

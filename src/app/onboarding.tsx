@@ -1,0 +1,68 @@
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import React, { useRef, useState } from 'react';
+import { FlatList, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { BinIllustration } from '@/components/BinIllustration';
+import { Button } from '@/components/ui';
+import { useAuth } from '@/store/auth';
+import { usePrefs } from '@/store/prefs';
+import { colors, font, radius, space } from '@/theme';
+
+const PAGES = [
+  { icon: 'leaf' as const, title: 'Ubah sampah menjadi nilai', text: 'Setiap botol plastik PET dan HDPE yang kamu setorkan ke mesin WasteUp tercatat dan bernilai poin.' },
+  { icon: 'qr-code' as const, title: 'Scan QR dan setorkan botol', text: 'Pindai QR di layar mesin, lalu masukkan botol satu per satu dalam posisi rebah, barcode menghadap ke atas.' },
+  { icon: 'wallet' as const, title: 'Kumpulkan poin melalui WasteUp', text: 'Mesin memeriksa botol, server menghitung poin, dan saldo di Wallet bertambah otomatis secara realtime.' },
+];
+
+export default function Onboarding() {
+  const { width } = useWindowDimensions();
+  const [i, setI] = useState(0);
+  const list = useRef<FlatList>(null);
+  const setPrefs = usePrefs((s) => s.set);
+  const session = useAuth((s) => s.session);
+
+  const finish = () => {
+    setPrefs({ onboardingDone: true });
+    router.replace(session ? '/home' : '/login');
+  };
+  const next = () => (i < PAGES.length - 1 ? list.current?.scrollToIndex({ index: i + 1 }) : finish());
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', padding: space.lg }}>
+        <Pressable onPress={finish} hitSlop={10}><Text style={{ color: colors.textMuted, fontWeight: '700' }}>Lewati</Text></Pressable>
+      </View>
+      <FlatList
+        ref={list}
+        data={PAGES}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        keyExtractor={(p) => p.title}
+        onMomentumScrollEnd={(e) => setI(Math.round(e.nativeEvent.contentOffset.x / width))}
+        renderItem={({ item, index }) => (
+          <View style={{ width, paddingHorizontal: space.xl, alignItems: 'center' }}>
+            <View style={{ height: 300, justifyContent: 'center' }}>
+              {index === 0 ? <BinIllustration width={190} /> : (
+                <View style={{ width: 180, height: 180, borderRadius: 90, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name={item.icon} size={88} color={colors.primary} />
+                </View>
+              )}
+            </View>
+            <Text style={[font.h1, { textAlign: 'center', marginTop: space.lg }]}>{item.title}</Text>
+            <Text style={[font.body, { textAlign: 'center', color: colors.textMuted, marginTop: space.md, lineHeight: 22 }]}>{item.text}</Text>
+          </View>
+        )}
+      />
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, marginBottom: space.xl }}>
+        {PAGES.map((_, k) => (
+          <View key={k} style={{ width: k === i ? 24 : 8, height: 8, borderRadius: radius.pill, backgroundColor: k === i ? colors.primary : colors.border }} />
+        ))}
+      </View>
+      <View style={{ paddingHorizontal: space.xl, paddingBottom: space.xl }}>
+        <Button title={i === PAGES.length - 1 ? 'Mulai' : 'Lanjut'} onPress={next} big />
+      </View>
+    </SafeAreaView>
+  );
+}

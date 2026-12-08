@@ -1,0 +1,6 @@
+# Potongan konfigurasi Supabase CLI untuk proyek WasteUp.
+project_id = "wasteup"
+
+[functions.api]
+# Mesin tidak punya JWT: autentikasinya HMAC. Rute /app/* memverifikasi JWT di kode.
+verify_jwt = false
