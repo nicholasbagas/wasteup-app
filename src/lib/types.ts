@@ -116,3 +116,29 @@ export interface Redemption {
   processed_at: string | null;
   created_at: string;
 }
+
+export type PickupCategory = 'plastic_bottle' | 'paper';
+export type PickupStatus = 'waiting' | 'assigned' | 'ready' | 'cancelled';
+export interface PickupRequest {
+  id: string;
+  code: string;
+  user_id: string;
+  category: PickupCategory;
+  est_weight_kg: number;
+  address: string;
+  address_note: string | null;
+  phone: string;
+  time_slot: 'morning' | 'afternoon';
+  status: PickupStatus;
+  officer_name: string | null;
+  verified_weight_kg: number | null;
+  verified_category: PickupCategory | null;
+  officer_note: string | null;
+  cancel_reason: string | null;
+  cancelled_by: 'user' | 'admin' | null;
+  assigned_at: string | null;
+  picked_up_at: string | null;
+  cancelled_at: string | null;
+  created_at: string;
+  updated_at: string;
+}

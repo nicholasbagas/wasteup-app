@@ -172,3 +172,21 @@ export function ledgerApply(userId: string, type: string, ref: string, delta: nu
   ledger.filter((l) => l.user_id === PREVIEW_USER_ID).sort((a, b) => (a.created_at < b.created_at ? -1 : 1))
     .forEach((l) => { bal += l.points_change; l.balance_after = bal; });
 })();
+
+// Penjemputan contoh (Waste Pickup): satu yang sudah READY agar riwayat & layar Screen 03 bisa dilihat.
+export const pickups: any[] = [];
+let pickupSeq = 1;
+export function nextPickupCode(at = new Date()) {
+  const d = new Date(at.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 10).replace(/-/g, '');
+  return `WP-${d}${String(pickupSeq++).padStart(4, '0')}`;
+}
+(() => {
+  const created = ago(60 * 24 * 3);
+  pickups.push({
+    id: uid('pck'), code: nextPickupCode(new Date(created)), user_id: PREVIEW_USER_ID, category: 'plastic_bottle', est_weight_kg: 8,
+    address: 'Jl. Contoh Raya No. 12, Surabaya (contoh)', address_note: 'pagar hijau', phone: '081234567890', time_slot: 'morning',
+    status: 'ready', officer_name: 'Petugas Contoh', verified_weight_kg: 8.4, verified_category: 'plastic_bottle',
+    officer_note: 'Botol bersih, sudah dipilah (contoh)', cancel_reason: null, cancelled_by: null,
+    assigned_at: ago(60 * 24 * 2.5), picked_up_at: ago(60 * 24 * 2), cancelled_at: null, created_at: created, updated_at: ago(60 * 24 * 2),
+  });
+})();

@@ -165,6 +165,23 @@ export default function Home() {
       <PillButton title="Scan QR untuk Setor" icon="scan-outline" onPress={() => router.push('/scanner')}
         accessibilityLabel="Scan QR struk dari layar mesin" style={{ marginTop: space.lg }} height={64} />
 
+      {/* Waste Pickup */}
+      <Card onPress={() => router.push('/pickup')} style={{ marginTop: space.md, flexDirection: 'row', alignItems: 'center' }}>
+        <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="car" size={24} color={colors.secondary} />
+        </View>
+        <View style={{ flex: 1, marginLeft: space.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Text style={[font.body, { fontWeight: '700' }]}>Waste Pickup</Text>
+            <View style={{ backgroundColor: colors.goldBg, borderRadius: radius.pill, paddingHorizontal: 8, marginLeft: 6 }}>
+              <Text style={{ color: colors.goldLight, fontSize: 11, fontWeight: '800' }}>BARU</Text>
+            </View>
+          </View>
+          <Text style={font.tiny}>Banyak botol atau kardus? Petugas kami jemput ke alamatmu.</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      </Card>
+
       {/* Statistik */}
       <Card style={{ marginTop: space.lg, paddingHorizontal: space.md }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 }}>

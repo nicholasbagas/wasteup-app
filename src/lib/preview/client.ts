@@ -12,9 +12,9 @@ type Handler = { table: string; cb: (payload: any) => void };
 const tables: Record<string, Row[]> = {
   profiles: D.profiles, wallets: D.wallets, machines: D.machines, machine_map: D.machines, sessions: D.sessions,
   deposits: D.deposits, point_ledger: D.ledger, campaigns: D.campaigns, products: D.products, admin_audit_log: D.audit,
-  rewards: D.rewards, redemptions: D.redemptions,
+  rewards: D.rewards, redemptions: D.redemptions, pickup_requests: D.pickups,
 };
-const userScoped = new Set(['wallets', 'sessions', 'deposits', 'point_ledger', 'redemptions']);
+const userScoped = new Set(['wallets', 'sessions', 'deposits', 'point_ledger', 'redemptions', 'pickup_requests']);
 
 // ---------- realtime tiruan ----------
 const channels = new Set<{ handlers: Handler[] }>();
@@ -161,6 +161,78 @@ async function rpc(name: string, args: any = {}) {
       const w = D.wallets.find((y) => y.user_id === x.user_id)!; w.total_earned -= x.points; w.total_spent = Math.max(0, w.total_spent - x.points);
       emit('wallets', w); emit('redemptions');
       return { data: { ok: true, balance_after: after }, error: null };
+    }
+    // ----- Waste Pickup: aturan sama dengan supabase/migrations/20261209030000_pickups.sql -----
+    case 'create_pickup_request': {
+      const no = (code: string, message: string) => ({ data: { ok: false, code, message }, error: null });
+      const w = Math.round(Number(args.p_est_weight_kg ?? 0) * 10) / 10;
+      const addr = String(args.p_address ?? '').trim();
+      const note = String(args.p_address_note ?? '').trim() || null;
+      const phone = String(args.p_phone ?? '').trim().replace(/[\s-]/g, '').replace(/^\+62/, '0').replace(/^62/, '0');
+      if (!['plastic_bottle', 'paper'].includes(args.p_category)) return no('INVALID_CATEGORY', 'Pilih kategori sampah.');
+      if (!(w >= 1 && w <= 100)) return no('INVALID_WEIGHT', 'Perkiraan berat harus 1–100 kg.');
+      if (addr.length < 10 || addr.length > 200) return no('INVALID_ADDRESS', 'Tulis alamat lengkap (minimal 10 karakter).');
+      if (note && note.length > 120) return no('INVALID_ADDRESS', 'Patokan alamat maksimal 120 karakter.');
+      if (!/^08[0-9]{8,11}$/.test(phone)) return no('INVALID_PHONE', 'Nomor HP tidak valid. Contoh: 081234567890.');
+      if (!['morning', 'afternoon'].includes(args.p_time_slot)) return no('INVALID_SLOT', 'Pilih waktu penjemputan.');
+      if (D.pickups.filter((x) => x.user_id === D.PREVIEW_USER_ID && (x.status === 'waiting' || x.status === 'assigned')).length >= 2)
+        return no('TOO_MANY_ACTIVE', 'Masih ada 2 penjemputan yang belum selesai. Tunggu sampai dijemput dulu.');
+      const at = new Date().toISOString();
+      const id = D.uid('pck');
+      const code = D.nextPickupCode();
+      D.pickups.push({
+        id, code, user_id: D.PREVIEW_USER_ID, category: args.p_category, est_weight_kg: w, address: addr, address_note: note, phone,
+        time_slot: args.p_time_slot, status: 'waiting', officer_name: null, verified_weight_kg: null, verified_category: null, officer_note: null,
+        cancel_reason: null, cancelled_by: null, assigned_at: null, picked_up_at: null, cancelled_at: null, created_at: at, updated_at: at,
+      });
+      emit('pickup_requests');
+      return { data: { ok: true, pickup_id: id, code, status: 'waiting' }, error: null };
+    }
+    case 'cancel_pickup_request': {
+      const x = D.pickups.find((y) => y.id === args.p_id && y.user_id === D.PREVIEW_USER_ID);
+      if (!x) return { data: { ok: false, code: 'NOT_FOUND', message: 'Penjemputan tidak ditemukan.' }, error: null };
+      if (x.status !== 'waiting') return { data: { ok: false, code: 'CANNOT_CANCEL', message: x.status === 'assigned' ? 'Petugas sudah ditugaskan. Hubungi bantuan untuk membatalkan.' : 'Penjemputan ini tidak bisa dibatalkan lagi.' }, error: null };
+      const at = new Date().toISOString();
+      Object.assign(x, { status: 'cancelled', cancelled_by: 'user', cancelled_at: at, updated_at: at, cancel_reason: String(args.p_reason ?? '').trim() || null });
+      emit('pickup_requests');
+      return { data: { ok: true, status: 'cancelled' }, error: null };
+    }
+    case 'admin_assign_pickup': {
+      const off = String(args.p_officer ?? '').trim();
+      if (off.length < 3 || off.length > 60) return { data: { ok: false, code: 'OFFICER_REQUIRED', message: 'Nama petugas wajib diisi (3–60 karakter).' }, error: null };
+      const x = D.pickups.find((y) => y.id === args.p_id);
+      if (!x) return { data: { ok: false, code: 'NOT_FOUND', message: 'Penjemputan tidak ditemukan.' }, error: null };
+      if (x.status !== 'waiting' && x.status !== 'assigned') return { data: { ok: false, code: 'ALREADY_PROCESSED', message: 'Penjemputan ini sudah selesai atau dibatalkan.' }, error: null };
+      const at = new Date().toISOString();
+      Object.assign(x, { status: 'assigned', officer_name: off, assigned_at: x.assigned_at ?? at, updated_at: at });
+      D.audit.push({ id: D.uid('aud'), admin_id: D.PREVIEW_USER_ID, action: 'assign_pickup', target_table: 'pickup_requests', target_id: x.id, target_user: x.user_id, reason: `petugas: ${off}`, created_at: at });
+      emit('pickup_requests');
+      return { data: { ok: true, status: 'assigned' }, error: null };
+    }
+    case 'admin_complete_pickup': {
+      const w = Math.round(Number(args.p_weight_kg ?? 0) * 100) / 100;
+      if (!(w > 0 && w <= 500)) return { data: { ok: false, code: 'INVALID_WEIGHT', message: 'Berat hasil timbang harus 0,01–500 kg.' }, error: null };
+      if (!['plastic_bottle', 'paper'].includes(args.p_category)) return { data: { ok: false, code: 'INVALID_CATEGORY', message: 'Pilih kategori hasil verifikasi.' }, error: null };
+      const x = D.pickups.find((y) => y.id === args.p_id);
+      if (!x) return { data: { ok: false, code: 'NOT_FOUND', message: 'Penjemputan tidak ditemukan.' }, error: null };
+      if (x.status !== 'assigned') return { data: { ok: false, code: 'NOT_ASSIGNED', message: x.status === 'waiting' ? 'Tugaskan petugas dulu sebelum verifikasi.' : 'Penjemputan ini sudah selesai atau dibatalkan.' }, error: null };
+      const at = new Date().toISOString();
+      Object.assign(x, { status: 'ready', verified_weight_kg: w, verified_category: args.p_category, officer_note: String(args.p_note ?? '').trim() || null, picked_up_at: at, updated_at: at });
+      D.audit.push({ id: D.uid('aud'), admin_id: D.PREVIEW_USER_ID, action: 'complete_pickup', target_table: 'pickup_requests', target_id: x.id, target_user: x.user_id, reason: 'verifikasi lapangan', created_at: at });
+      emit('pickup_requests');
+      return { data: { ok: true, status: 'ready', verified_weight_kg: w }, error: null };
+    }
+    case 'admin_cancel_pickup': {
+      const reason = String(args.p_reason ?? '').trim();
+      if (reason.length < 10) return { data: { ok: false, code: 'REASON_REQUIRED', message: 'Alasan wajib diisi (minimal 10 karakter).' }, error: null };
+      const x = D.pickups.find((y) => y.id === args.p_id);
+      if (!x) return { data: { ok: false, code: 'NOT_FOUND', message: 'Penjemputan tidak ditemukan.' }, error: null };
+      if (x.status !== 'waiting' && x.status !== 'assigned') return { data: { ok: false, code: 'ALREADY_PROCESSED', message: 'Penjemputan ini sudah selesai atau dibatalkan.' }, error: null };
+      const at = new Date().toISOString();
+      Object.assign(x, { status: 'cancelled', cancelled_by: 'admin', cancelled_at: at, cancel_reason: reason.slice(0, 300), updated_at: at });
+      D.audit.push({ id: D.uid('aud'), admin_id: D.PREVIEW_USER_ID, action: 'cancel_pickup', target_table: 'pickup_requests', target_id: x.id, target_user: x.user_id, reason, created_at: at });
+      emit('pickup_requests');
+      return { data: { ok: true, status: 'cancelled' }, error: null };
     }
     default: return { data: null, error: { message: `Fungsi ${name} tidak tersedia di pratinjau` } };
   }
