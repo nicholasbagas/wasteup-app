@@ -44,10 +44,11 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <WebFrame>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'slide_from_right' }}>
         <Stack.Screen name="index" options={{ animation: 'fade' }} />
         <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
+        <Stack.Screen name="welcome" options={{ animation: "fade" }} />
         <Stack.Screen name="how-it-works" />
         <Stack.Screen name="demo" />
         <Stack.Protected guard={!signedIn}>
@@ -82,7 +83,7 @@ export default function RootLayout() {
 function WebFrame({ children }: { children: React.ReactNode }) {
   if (Platform.OS !== 'web') return <NativeFrame>{children}</NativeFrame>;
   return (
-    <View style={{ flex: 1, backgroundColor: '#0B3B28', alignItems: 'center' }}>
+    <View style={{ flex: 1, backgroundColor: "#020A06", alignItems: 'center' }}>
       <View style={{ flex: 1, width: '100%', maxWidth: 440, backgroundColor: colors.bg, overflow: 'hidden' }}>
         {UI_PREVIEW ? (
           <View style={{ backgroundColor: '#F2C14E', paddingVertical: 5, paddingHorizontal: 12 }} accessibilityRole="text">

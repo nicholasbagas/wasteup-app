@@ -39,7 +39,7 @@ export default function AdminUsers() {
     <Screen>
       <TopBar title="Pengguna & poin" />
       <TextInput value={q} onChangeText={setQ} onSubmitEditing={load} placeholder="Cari nama, username, email…" returnKeyType="search"
-        style={{ backgroundColor: colors.white, borderRadius: radius.md, padding: 12, borderWidth: 1, borderColor: colors.border, marginBottom: space.md }} />
+        style={{ backgroundColor: colors.surface, borderRadius: radius.md, padding: 12, borderWidth: 1, borderColor: colors.border, marginBottom: space.md }} />
       {rows.map((u) => (
         <Card key={u.id} style={{ marginBottom: space.sm }} onPress={() => setOpen(open === u.id ? null : u.id)}>
           <View style={{ flexDirection: 'row' }}>

@@ -3,15 +3,17 @@ import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'ex
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import React, { useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Svg, { Circle, Defs, LinearGradient as SvgLinearGradient, Stop } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '@/components/AppText';
+import { Gradient, LeafGlow } from '@/components/Brand';
 import { Button } from '@/components/ui';
 import { currentWindow, parseWasteUpQr, type ParsedQr } from '@shared/qrformat';
 import { callApi } from '@/lib/api';
 import { UI_PREVIEW } from '@/lib/config';
 import { useAuth, firstName } from '@/store/auth';
-import { colors, font, radius, space } from '@/theme';
+import { colors, font, gradients, radius, space } from '@/theme';
 
 /**
  * Scan QR — fitur inti. Prinsip:
@@ -105,9 +107,9 @@ export default function Scanner() {
   if (!UI_PREVIEW && !perm) return <View style={{ flex: 1, backgroundColor: colors.black }} />;
   if (!UI_PREVIEW && perm && !perm.granted) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.white, padding: space.xl, justifyContent: 'center' }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, padding: space.xl, justifyContent: 'center' }}>
         <View style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' }}>
-          <Ionicons name="camera-outline" size={48} color={colors.primary} />
+          <Ionicons name="camera-outline" size={48} color={colors.secondary} />
         </View>
         <Text style={[font.h2, { textAlign: 'center', marginTop: space.lg }]}>Izinkan akses kamera</Text>
         <Text style={[font.small, { textAlign: 'center', marginVertical: space.lg }]}>Kamera hanya dipakai untuk memindai QR di layar mesin WasteUp. Tidak ada foto yang disimpan atau dikirim.</Text>
@@ -126,12 +128,50 @@ export default function Scanner() {
     );
   }
 
-  const frameColor = phase.k === 'error' ? colors.danger : phase.k === 'read' || phase.k === 'busy' || phase.k === 'connected' ? colors.secondary : colors.white;
+  const frameColor = phase.k === 'error' ? colors.danger : colors.primary;
+  const verifying = phase.k === 'read' || phase.k === 'busy';
+
+  // Tahap verifikasi: layar penuh hijau tua dengan cincin progres + checklist (seperti mockup).
+  if (verifying) {
+    const steps = STEPS.filter((s) => phase.kind === 'session' || s.k !== 'session');
+    const cur = phase.k === 'read' ? 1 : steps.findIndex((x) => x.k === phase.step);
+    return (
+      <Gradient stops={gradients.screen} vertical style={{ flex: 1 }}>
+        <SafeAreaView style={{ flex: 1, alignItems: 'center', paddingHorizontal: space.xl }}>
+          <Text style={{ color: colors.text, fontSize: 20, fontWeight: '700', marginTop: space.xl }} accessibilityRole="header">
+            {phase.kind === 'session' ? 'Memverifikasi QR…' : 'Memeriksa QR klaim…'}
+          </Text>
+          <View style={{ marginTop: space.xxl }}><ProgressRing /></View>
+          <Text style={{ color: colors.text, fontSize: 18, fontWeight: '600', textAlign: 'center', marginTop: space.xl }}>Mohon tunggu sebentar…</Text>
+          <Text style={[font.small, { textAlign: 'center', marginTop: 4 }]}>Mesin {phase.machineCode}</Text>
+          <View style={{ alignSelf: 'stretch', marginTop: space.xl, paddingHorizontal: space.lg }} accessibilityLiveRegion="polite">
+            {steps.map((s, i) => {
+              const done = i < cur; const active = i === cur;
+              const label = s.k === 'verify' ? 'QR terbaca' : s.k === 'server' ? (phase.kind === 'session' ? 'Memverifikasi mesin' : 'Memverifikasi klaim') : 'Menyiapkan sesi';
+              return (
+                <View key={s.k} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 9 }}>
+                  {done ? (
+                    <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+                      <Ionicons name="checkmark" size={17} color={colors.white} />
+                    </View>
+                  ) : active ? <ActivityIndicator size="small" color={colors.primary} style={{ width: 26 }} />
+                    : <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: colors.primary }} />}
+                  <Text style={{ marginLeft: 14, fontSize: 16, color: done || active ? colors.text : colors.textMuted, fontWeight: active ? '700' : '500' }}>{label}</Text>
+                </View>
+              );
+            })}
+          </View>
+          <Text style={[font.tiny, { textAlign: 'center', marginTop: 'auto', marginBottom: space.xl }]}>Jangan tutup aplikasi. Belum ada poin yang dihitung pada tahap ini.</Text>
+        </SafeAreaView>
+        <LeafGlow size={220} style={{ right: -60, bottom: -40 }} opacity={0.14} />
+      </Gradient>
+    );
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.black }}>
       {UI_PREVIEW ? (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: '#1B2420' }]} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: '#1A211D' }]} />
       ) : (
         <CameraView
           style={StyleSheet.absoluteFill}
@@ -143,108 +183,121 @@ export default function Scanner() {
       )}
       <SafeAreaView style={{ flex: 1 }}>
         <View style={st.top}>
-          <Pressable onPress={() => router.back()} style={st.round} accessibilityRole="button" accessibilityLabel="Tutup pemindai"><Ionicons name="close" size={24} color="#fff" /></Pressable>
-          <Text style={{ color: '#fff', fontWeight: '800', fontSize: 17 }}>Scan QR Mesin</Text>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Pressable onPress={() => setHelp(true)} style={st.round} accessibilityRole="button" accessibilityLabel="Bantuan memindai"><Ionicons name="help" size={22} color="#fff" /></Pressable>
-            {!UI_PREVIEW ? (
-              <Pressable onPress={() => setTorch((t) => !t)} style={[st.round, torch && { backgroundColor: colors.secondary }]} accessibilityRole="button" accessibilityLabel={torch ? 'Matikan senter' : 'Nyalakan senter'}>
-                <Ionicons name={torch ? 'flash' : 'flash-outline'} size={22} color="#fff" />
-              </Pressable>
-            ) : null}
-          </View>
+          <Pressable onPress={() => router.back()} style={st.round} accessibilityRole="button" accessibilityLabel="Kembali" hitSlop={8}>
+            <Ionicons name="chevron-back" size={26} color="#fff" />
+          </Pressable>
+          <Text style={{ color: '#fff', fontWeight: '700', fontSize: 18 }} accessibilityRole="header">Scan QR</Text>
+          {!UI_PREVIEW ? (
+            <Pressable onPress={() => setTorch((t) => !t)} style={[st.round, torch && { backgroundColor: colors.primaryDark }]} accessibilityRole="button" accessibilityLabel={torch ? 'Matikan senter' : 'Nyalakan senter'}>
+              <Ionicons name={torch ? 'flashlight' : 'flashlight-outline'} size={22} color="#fff" />
+            </Pressable>
+          ) : <View style={{ width: 44 }} />}
         </View>
+
+        {phase.k === 'scan' ? (
+          <Text style={st.hint}>Arahkan kamera ke QR{'\n'}pada layar mesin WasteUp</Text>
+        ) : null}
+
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <View style={st.frame}>
             {(['tl', 'tr', 'bl', 'br'] as const).map((c) => <View key={c} style={[st.corner, st[c], { borderColor: frameColor }]} />)}
-            {phase.k === 'read' || phase.k === 'busy' ? (
+            {phase.k === 'connected' ? (
               <View style={st.frameBadge}><Ionicons name="checkmark" size={36} color="#fff" /></View>
             ) : null}
           </View>
-          <Text style={st.hint}>
-            {phase.k === 'scan' ? 'Arahkan kamera ke QR di layar mesin.\nQR berganti setiap 30 detik.' : phase.k === 'read' ? 'QR terbaca' : phase.k === 'busy' ? 'Sedang diproses…' : ' '}
-          </Text>
         </View>
 
-        <View style={st.sheet}>
-          {phase.k === 'scan' && (
-            <View>
-              <Text style={[font.h3, { textAlign: 'center' }]}>Menunggu QR</Text>
-              <Text style={[font.small, { textAlign: 'center', marginTop: 4 }]}>
-                Pindai <Text style={{ fontWeight: '700', color: colors.text }}>QR sesi</Text> untuk mulai setor, atau <Text style={{ fontWeight: '700', color: colors.text }}>QR klaim</Text> untuk mengambil poin setoran tanpa aplikasi.
-              </Text>
-              {UI_PREVIEW ? (
-                <View style={{ marginTop: space.md, gap: space.sm }}>
-                  <Text style={[font.tiny, { textAlign: 'center' }]}>Pratinjau tanpa kamera: pilih QR contoh untuk disimulasikan.</Text>
-                  <Button title="Simulasikan QR sesi mesin" icon="qr-code-outline"
-                    onPress={() => onScan({ data: `WU1.S.WST-SBY-0001.${currentWindow()}.${'0'.repeat(32)}` } as BarcodeScanningResult)} />
-                  <Button title="Simulasikan QR klaim" icon="ticket-outline" variant="secondary"
-                    onPress={() => onScan({ data: `WU1.C.WST-SBY-0001.PRVW0001.${Math.floor(Date.now() / 1000) + 120}.${'0'.repeat(32)}` } as BarcodeScanningResult)} />
-                </View>
+        {phase.k === 'scan' && (
+          <View style={{ paddingHorizontal: space.xl, paddingBottom: space.lg, alignItems: 'center' }}>
+            <View style={st.tip}>
+              <Text style={{ color: '#fff', textAlign: 'center', fontSize: 14, lineHeight: 20 }}>Pastikan QR terlihat jelas dan tidak buram.{'\n'}QR di mesin berganti setiap 30 detik.</Text>
+            </View>
+            {UI_PREVIEW ? (
+              <View style={{ alignSelf: 'stretch', marginTop: space.md, gap: space.sm }}>
+                <Text style={[font.tiny, { textAlign: 'center', color: '#D6E2DB' }]}>Pratinjau tanpa kamera: pilih QR contoh untuk disimulasikan.</Text>
+                <Button title="Simulasikan QR sesi mesin" icon="qr-code-outline"
+                  onPress={() => onScan({ data: `WU1.S.WST-SBY-0001.${currentWindow()}.${'0'.repeat(32)}` } as BarcodeScanningResult)} />
+                <Button title="Simulasikan QR klaim" icon="ticket-outline" variant="secondary"
+                  onPress={() => onScan({ data: `WU1.C.WST-SBY-0001.PRVW0001.${Math.floor(Date.now() / 1000) + 120}.${'0'.repeat(32)}` } as BarcodeScanningResult)} />
+              </View>
+            ) : null}
+            <Pressable onPress={() => setHelp(true)} accessibilityRole="button" style={({ pressed }) => [st.helpPill, pressed && { opacity: 0.8 }]}>
+              <Ionicons name="help-circle" size={20} color="#fff" />
+              <Text style={{ color: '#fff', fontWeight: '600', marginLeft: 8 }}>Butuh bantuan?</Text>
+            </Pressable>
+          </View>
+        )}
+
+        {phase.k === 'error' && (
+          <View style={st.sheet}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Ionicons name={phase.icon} size={26} color={colors.danger} />
+              <Text style={[font.h3, { color: colors.danger, marginLeft: 8, flex: 1 }]}>{phase.title}</Text>
+            </View>
+            <Text style={[font.body, { marginTop: space.sm }]}>{phase.cause}</Text>
+            <View style={{ flexDirection: 'row', marginTop: space.sm, backgroundColor: colors.bg, borderRadius: radius.md, padding: space.md }}>
+              <Ionicons name="arrow-forward-circle-outline" size={18} color={colors.secondary} style={{ marginTop: 1 }} />
+              <Text style={[font.small, { flex: 1, marginLeft: 8, color: colors.text }]}>{phase.action}</Text>
+            </View>
+            <View style={{ marginTop: space.md, gap: space.sm }}>
+              {phase.sessionId ? (
+                <Button title="Buka sesi aktif" icon="open-outline" variant="secondary"
+                  onPress={() => router.replace({ pathname: '/session/[id]', params: { id: phase.sessionId! } })} />
               ) : null}
+              {phase.retry ? <Button title="Coba lagi" icon="refresh" onPress={() => submit(phase.retry!)} /> : null}
+              <Button title="Pindai ulang" icon="scan" variant={phase.retry ? 'ghost' : 'primary'} onPress={retry} />
             </View>
-          )}
+          </View>
+        )}
 
-          {(phase.k === 'read' || phase.k === 'busy') && (
-            <View>
-              <Text style={[font.h3, { marginBottom: 2 }]}>{phase.kind === 'session' ? 'Menghubungkan ke mesin' : 'Memeriksa QR klaim'}</Text>
-              <Text style={[font.small, { marginBottom: space.md }]}>Mesin {phase.machineCode}</Text>
-              {STEPS.filter((s) => phase.kind === 'session' || s.k !== 'session').map((s, i, arr) => {
-                const cur = phase.k === 'read' ? 0 : arr.findIndex((x) => x.k === phase.step);
-                const done = i < cur; const active = i === cur;
-                return (
-                  <View key={s.k} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 5 }}>
-                    {done ? <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
-                      : active ? <ActivityIndicator size="small" color={colors.primary} style={{ width: 20 }} />
-                        : <Ionicons name="ellipse-outline" size={20} color={colors.textFaint} />}
-                    <Text style={[font.body, { marginLeft: 10, color: done || active ? colors.text : colors.textFaint, fontWeight: active ? '700' : '400' }]}>{s.label}</Text>
-                  </View>
-                );
-              })}
-              <Text style={[font.tiny, { marginTop: space.sm }]}>Jangan tutup aplikasi. Belum ada poin yang dihitung pada tahap ini.</Text>
+        {phase.k === 'connected' && (
+          <View style={st.sheet}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Ionicons name="checkmark-circle" size={28} color={colors.primary} />
+              <Text style={[font.h3, { marginLeft: 8, color: colors.secondary }]}>{phase.resumed ? 'Melanjutkan sesi' : 'Terhubung ke mesin'}</Text>
             </View>
-          )}
-
-          {phase.k === 'error' && (
-            <View>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Ionicons name={phase.icon} size={26} color={colors.danger} />
-                <Text style={[font.h3, { color: colors.danger, marginLeft: 8, flex: 1 }]}>{phase.title}</Text>
-              </View>
-              <Text style={[font.body, { marginTop: space.sm }]}>{phase.cause}</Text>
-              <View style={{ flexDirection: 'row', marginTop: space.sm, backgroundColor: colors.bg, borderRadius: radius.md, padding: space.md }}>
-                <Ionicons name="arrow-forward-circle-outline" size={18} color={colors.primary} style={{ marginTop: 1 }} />
-                <Text style={[font.small, { flex: 1, marginLeft: 8, color: colors.text }]}>{phase.action}</Text>
-              </View>
-              <View style={{ marginTop: space.md, gap: space.sm }}>
-                {phase.sessionId ? (
-                  <Button title="Buka sesi aktif" icon="open-outline" variant="secondary"
-                    onPress={() => router.replace({ pathname: '/session/[id]', params: { id: phase.sessionId! } })} />
-                ) : null}
-                {phase.retry ? <Button title="Coba lagi" icon="refresh" onPress={() => submit(phase.retry!)} /> : null}
-                <Button title="Pindai ulang" icon="scan" variant={phase.retry ? 'ghost' : 'primary'} onPress={retry} />
-              </View>
+            <Text style={[font.h2, { marginTop: space.sm }]}>Halo, {firstName(profile)}!</Text>
+            <Text style={font.body}><Text style={{ fontWeight: '700' }}>{phase.machineName}</Text></Text>
+            <Text style={font.small}>{phase.machineCode}{phase.location ? ` · ${phase.location}` : ''}</Text>
+            <View style={{ flexDirection: 'row', marginTop: space.md, backgroundColor: colors.mint, borderRadius: radius.md, padding: space.md }}>
+              <Ionicons name="information-circle" size={18} color={colors.secondary} style={{ marginTop: 1 }} />
+              <Text style={[font.small, { flex: 1, marginLeft: 8, color: colors.text }]}>Masukkan botol satu per satu setelah layar mesin menyapamu. Poin masuk setelah setiap botol diterima mesin dan dikonfirmasi server.</Text>
             </View>
-          )}
-
-          {phase.k === 'connected' && (
-            <View>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Ionicons name="checkmark-circle" size={28} color={colors.primary} />
-                <Text style={[font.h3, { marginLeft: 8, color: colors.primary }]}>{phase.resumed ? 'Melanjutkan sesi' : 'Terhubung ke mesin'}</Text>
-              </View>
-              <Text style={[font.h2, { marginTop: space.sm }]}>Halo, {firstName(profile)}!</Text>
-              <Text style={font.body}><Text style={{ fontWeight: '700' }}>{phase.machineName}</Text></Text>
-              <Text style={font.small}>{phase.machineCode}{phase.location ? ` · ${phase.location}` : ''}</Text>
-              <View style={{ flexDirection: 'row', marginTop: space.md, backgroundColor: colors.mint, borderRadius: radius.md, padding: space.md }}>
-                <Ionicons name="information-circle" size={18} color={colors.primary} style={{ marginTop: 1 }} />
-                <Text style={[font.small, { flex: 1, marginLeft: 8, color: colors.text }]}>Masukkan botol satu per satu setelah layar mesin menyapamu. Poin masuk setelah setiap botol diterima mesin dan dikonfirmasi server.</Text>
-              </View>
-            </View>
-          )}
-        </View>
+          </View>
+        )}
       </SafeAreaView>
       {help ? <HelpSheet onClose={() => setHelp(false)} /> : null}
+    </View>
+  );
+}
+
+/** Cincin progres hijau→emas yang berputar, dengan ikon QR di tengah. */
+function ProgressRing({ size = 170 }: { size?: number }) {
+  const spin = useRef(new Animated.Value(0)).current;
+  React.useEffect(() => {
+    const loop = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 1400, easing: Easing.linear, useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, []);
+  const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
+  const r = size / 2 - 8; const c = 2 * Math.PI * r;
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="Sedang memproses">
+      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.border} strokeWidth={9} fill="none" />
+      </Svg>
+      <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ rotate }] }]}>
+        <Svg width={size} height={size}>
+          <Defs>
+            <SvgLinearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0" stopColor={colors.primary} /><Stop offset="1" stopColor={colors.gold} />
+            </SvgLinearGradient>
+          </Defs>
+          <Circle cx={size / 2} cy={size / 2} r={r} stroke="url(#ring)" strokeWidth={9} fill="none" strokeLinecap="round"
+            strokeDasharray={`${c * 0.7} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+        </Svg>
+      </Animated.View>
+      <Ionicons name="qr-code" size={size * 0.38} color={colors.white} />
     </View>
   );
 }
@@ -260,7 +313,7 @@ function HelpSheet({ onClose }: { onClose: () => void }) {
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }]}>
       <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Tutup bantuan" />
-      <SafeAreaView edges={['bottom']} style={{ backgroundColor: colors.white, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, maxHeight: '80%' }}>
+      <SafeAreaView edges={['bottom']} style={{ backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, maxHeight: '80%' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', padding: space.lg, paddingBottom: space.sm }}>
           <Text style={[font.h3, { flex: 1 }]}>Bantuan memindai</Text>
           <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Tutup"><Ionicons name="close" size={24} color={colors.text} /></Pressable>
@@ -268,7 +321,7 @@ function HelpSheet({ onClose }: { onClose: () => void }) {
         <ScrollView contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: space.lg }}>
           {items.map((it) => (
             <View key={it.title} style={{ flexDirection: 'row', paddingVertical: space.sm }}>
-              <Ionicons name={it.icon} size={22} color={colors.primary} style={{ marginTop: 2 }} />
+              <Ionicons name={it.icon} size={22} color={colors.secondary} style={{ marginTop: 2 }} />
               <View style={{ flex: 1, marginLeft: space.md }}>
                 <Text style={[font.body, { fontWeight: '700' }]}>{it.title}</Text>
                 <Text style={font.small}>{it.text}</Text>
@@ -282,17 +335,19 @@ function HelpSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
-const C = 34;
+const C = 40;
 const st = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: space.lg },
-  round: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
-  frame: { width: 240, height: 240, alignItems: 'center', justifyContent: 'center' },
+  round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  frame: { width: 250, height: 250, alignItems: 'center', justifyContent: 'center' },
+  tip: { backgroundColor: 'rgba(20,40,30,0.85)', borderRadius: radius.lg, paddingHorizontal: space.lg, paddingVertical: space.md, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  helpPill: { flexDirection: 'row', alignItems: 'center', marginTop: space.lg, paddingHorizontal: 20, minHeight: 46, borderRadius: radius.pill, backgroundColor: 'rgba(10,20,15,0.85)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
   frameBadge: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   corner: { position: 'absolute', width: C, height: C },
-  tl: { top: 0, left: 0, borderTopWidth: 5, borderLeftWidth: 5, borderTopLeftRadius: 16 },
-  tr: { top: 0, right: 0, borderTopWidth: 5, borderRightWidth: 5, borderTopRightRadius: 16 },
-  bl: { bottom: 0, left: 0, borderBottomWidth: 5, borderLeftWidth: 5, borderBottomLeftRadius: 16 },
-  br: { bottom: 0, right: 0, borderBottomWidth: 5, borderRightWidth: 5, borderBottomRightRadius: 16 },
-  hint: { color: '#fff', textAlign: 'center', marginTop: space.xl, fontWeight: '600', textShadowColor: '#000', textShadowRadius: 6, minHeight: 40 },
-  sheet: { backgroundColor: colors.white, margin: space.lg, borderRadius: radius.xl, padding: space.lg, minHeight: 120, justifyContent: 'center' },
+  tl: { top: 0, left: 0, borderTopWidth: 5, borderLeftWidth: 5, borderTopLeftRadius: 18 },
+  tr: { top: 0, right: 0, borderTopWidth: 5, borderRightWidth: 5, borderTopRightRadius: 18 },
+  bl: { bottom: 0, left: 0, borderBottomWidth: 5, borderLeftWidth: 5, borderBottomLeftRadius: 18 },
+  br: { bottom: 0, right: 0, borderBottomWidth: 5, borderRightWidth: 5, borderBottomRightRadius: 18 },
+  hint: { color: '#fff', textAlign: 'center', marginTop: space.lg, fontSize: 16, lineHeight: 23, fontWeight: '500', textShadowColor: '#000', textShadowRadius: 6 },
+  sheet: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, margin: space.lg, borderRadius: radius.xl, padding: space.lg, minHeight: 120, justifyContent: 'center' },
 });

@@ -36,7 +36,7 @@ export default function Register() {
 
   if (sent) {
     return (
-      <Screen bg={colors.white}>
+      <Screen bg={colors.bg}>
         <TopBar title="Verifikasi email" />
         <Banner tone="success" icon="mail" text={`Kami mengirim link verifikasi ke ${email.trim()}. Buka email tersebut, klik link-nya, lalu kembali dan masuk.`} />
         <Button title="Ke halaman masuk" onPress={() => router.replace('/login')} />
@@ -44,7 +44,7 @@ export default function Register() {
     );
   }
   return (
-    <Screen bg={colors.white}>
+    <Screen bg={colors.bg}>
       <TopBar title="Daftar akun" />
       <Text style={[font.small, { marginBottom: space.lg }]}>Kami hanya meminta data yang diperlukan untuk akun dan poin kamu.</Text>
       <Field label="Nama lengkap" value={fullName} onChangeText={setFullName} autoComplete="name" placeholder="Nicholas" />

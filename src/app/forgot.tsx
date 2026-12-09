@@ -19,7 +19,7 @@ export default function Forgot() {
     else setDone(true);
   };
   return (
-    <Screen bg={colors.white}>
+    <Screen bg={colors.bg}>
       <TopBar title="Lupa password" />
       <Text style={[font.small, { marginBottom: space.lg }]}>Masukkan email akun kamu. Kami akan mengirim link untuk membuat password baru.</Text>
       {done ? <Banner tone="success" icon="mail" text="Jika email terdaftar, link reset password sudah dikirim. Cek kotak masuk dan folder spam." /> : null}

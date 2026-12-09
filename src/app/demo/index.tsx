@@ -56,7 +56,7 @@ export default function Demo() {
           {!live ? (
             <>
               <View style={{ marginVertical: space.md, padding: 8, backgroundColor: colors.black, borderRadius: radius.md }}>
-                <View style={{ backgroundColor: colors.white, padding: 6, borderRadius: 6 }}>
+                <View style={{ backgroundColor: colors.surface, padding: 6, borderRadius: 6 }}>
                   <QrSvg value={demoQr} size={150} />
                 </View>
                 <Text style={{ color: colors.white, textAlign: 'center', marginTop: 6, fontSize: 12 }}>QR demo berganti dalam {secondsLeft} dtk</Text>
@@ -96,7 +96,7 @@ export default function Demo() {
                     const d = demo.insertBottle(s);
                     if (d) setToast({ key: d.id, points: d.points, accepted: d.accepted, reason: d.rejection_reason });
                   }}
-                    style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.white, borderRadius: radius.md, padding: space.md, marginBottom: space.sm }, pressed && { opacity: 0.7 }]}>
+                    style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.md, padding: space.md, marginBottom: space.sm }, pressed && { opacity: 0.7 }]}>
                     <Ionicons name={s.input.device_accepted ? 'add-circle' : 'alert-circle'} size={22} color={s.input.device_accepted ? colors.primary : colors.danger} />
                     <View style={{ flex: 1, marginLeft: space.md }}>
                       <Text style={[font.body, { fontWeight: '700' }]}>{s.title}</Text>

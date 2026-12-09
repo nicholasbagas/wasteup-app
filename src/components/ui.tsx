@@ -42,8 +42,8 @@ export function TopBar({ title, right, onBack }: { title: string; right?: React.
       >
         <Ionicons name="arrow-back" size={22} color={colors.text} />
       </Pressable>
-      <Text style={[font.h3, { flex: 1 }]} numberOfLines={1}>{title}</Text>
-      {right}
+      <Text style={[font.h3, { flex: 1, textAlign: 'center' }]} numberOfLines={1} accessibilityRole="header">{title}</Text>
+      <View style={{ minWidth: 40, alignItems: 'flex-end' }}>{right}</View>
     </View>
   );
 }
@@ -60,11 +60,11 @@ export function Card({ children, style, onPress }: { children: React.ReactNode; 
 }
 
 export function Button({ title, onPress, variant = 'primary', icon, loading, disabled, style, big }: {
-  title: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'dark';
+  title: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'dark' | 'gold';
   icon?: IconName; loading?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>; big?: boolean;
 }) {
-  const bg = { primary: colors.primary, secondary: colors.mint, ghost: 'transparent', danger: colors.dangerBg, dark: colors.black }[variant];
-  const fg = { primary: colors.white, secondary: colors.primary, ghost: colors.primary, danger: colors.danger, dark: colors.white }[variant];
+  const bg = { primary: colors.primaryDark, secondary: colors.mint, ghost: 'transparent', danger: colors.dangerBg, dark: colors.black, gold: colors.gold }[variant];
+  const fg = { primary: colors.white, secondary: colors.secondary, ghost: colors.text, danger: colors.danger, dark: colors.white, gold: colors.onGold }[variant];
   return (
     <Pressable
       accessibilityRole="button"
@@ -72,7 +72,7 @@ export function Button({ title, onPress, variant = 'primary', icon, loading, dis
       onPress={onPress}
       style={({ pressed }) => [
         s.btn, { backgroundColor: bg, paddingVertical: big ? 18 : 14 },
-        variant === 'ghost' && { borderWidth: 1, borderColor: colors.border },
+        variant === 'ghost' && { borderWidth: 1, borderColor: colors.borderHi },
         (disabled || loading) && { opacity: 0.5 }, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }, style,
       ]}
     >
@@ -108,8 +108,8 @@ export function Field(props: TextInputProps & { label: string; error?: string | 
 
 export function Pill({ label, tone = 'green', icon }: { label: string; tone?: 'green' | 'red' | 'yellow' | 'gray' | 'blue' | 'purple'; icon?: IconName }) {
   const map = {
-    green: [colors.mint, colors.primary], red: [colors.dangerBg, colors.danger], yellow: [colors.warningBg, colors.warning],
-    gray: ['#EEF1EF', colors.textMuted], blue: [colors.infoBg, colors.info], purple: [colors.demoBg, colors.demo],
+    green: [colors.mint, colors.secondary], red: [colors.dangerBg, colors.danger], yellow: [colors.warningBg, colors.warning],
+    gray: [colors.cardHi, colors.textMuted], blue: [colors.infoBg, colors.info], purple: [colors.demoBg, colors.demo],
   }[tone];
   return (
     <View style={[s.pill, { backgroundColor: map[0] }]}>
@@ -123,7 +123,7 @@ export function SectionTitle({ title, action, onAction }: { title: string; actio
   return (
     <View style={s.section}>
       <Text style={font.h3}>{title}</Text>
-      {action ? <Pressable onPress={onAction} hitSlop={14} accessibilityRole="button"><Text style={{ color: colors.primary, fontWeight: '700' }}>{action}</Text></Pressable> : null}
+      {action ? <Pressable onPress={onAction} hitSlop={14} accessibilityRole="button"><View style={{ flexDirection: 'row', alignItems: 'center' }}><Text style={{ color: colors.secondary, fontWeight: '600', fontSize: 13 }}>{action}</Text><Ionicons name="arrow-forward" size={14} color={colors.secondary} style={{ marginLeft: 4 }} /></View></Pressable> : null}
     </View>
   );
 }
@@ -131,7 +131,7 @@ export function SectionTitle({ title, action, onAction }: { title: string; actio
 export function Stat({ icon, label, value, style }: { icon: IconName; label: string; value: string; style?: StyleProp<ViewStyle> }) {
   return (
     <Card style={[{ flex: 1, padding: space.md }, style]}>
-      <View style={s.statIcon}><Ionicons name={icon} size={18} color={colors.primary} /></View>
+      <View style={s.statIcon}><Ionicons name={icon} size={18} color={colors.secondary} /></View>
       <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text, marginTop: 8 }} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
       <Text style={font.tiny} numberOfLines={2}>{label}</Text>
     </Card>
@@ -141,7 +141,7 @@ export function Stat({ icon, label, value, style }: { icon: IconName; label: str
 export function Empty({ icon, title, text, action, onAction }: { icon: IconName; title: string; text?: string; action?: string; onAction?: () => void }) {
   return (
     <View style={{ alignItems: 'center', padding: space.xl }}>
-      <View style={[s.statIcon, { width: 64, height: 64, borderRadius: 32 }]}><Ionicons name={icon} size={30} color={colors.primary} /></View>
+      <View style={[s.statIcon, { width: 64, height: 64, borderRadius: 32 }]}><Ionicons name={icon} size={30} color={colors.secondary} /></View>
       <Text style={[font.h3, { marginTop: space.md, textAlign: 'center' }]}>{title}</Text>
       {text ? <Text style={[font.small, { textAlign: 'center', marginTop: 6 }]}>{text}</Text> : null}
       {action && onAction ? <Button title={action} onPress={onAction} variant="secondary" style={{ marginTop: space.lg }} /> : null}
@@ -163,7 +163,7 @@ export function Row({ label, value, mono }: { label: string; value: React.ReactN
 export function Banner({ tone, icon, text }: { tone: 'info' | 'warning' | 'danger' | 'demo' | 'success'; icon: IconName; text: string }) {
   const c = {
     info: [colors.infoBg, colors.info], warning: [colors.warningBg, colors.warning], danger: [colors.dangerBg, colors.danger],
-    demo: [colors.demoBg, colors.demo], success: [colors.mint, colors.primary],
+    demo: [colors.demoBg, colors.demo], success: [colors.mint, colors.secondary],
   }[tone];
   return (
     <View style={[s.banner, { backgroundColor: c[0] }]}>
@@ -184,7 +184,7 @@ export function Skeleton({ width = '100%', height = 16, radius: r = 8, style }: 
     loop.start();
     return () => loop.stop();
   }, []);
-  return <Animated.View accessibilityLabel="Memuat" style={[{ width, height, borderRadius: r, backgroundColor: '#E4E9E6', opacity: a }, style]} />;
+  return <Animated.View accessibilityLabel="Memuat" style={[{ width, height, borderRadius: r, backgroundColor: colors.cardHi, opacity: a }, style]} />;
 }
 
 /** Kerangka daftar transaksi (dipakai di Home, Riwayat, Saldo). */
@@ -208,10 +208,10 @@ export function Loading() {
 
 const s = StyleSheet.create({
   topbar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, paddingVertical: space.md, gap: space.md, backgroundColor: colors.bg },
-  backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center', ...shadow },
-  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, ...shadow },
-  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, paddingHorizontal: space.lg, minHeight: 48 },
-  input: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: colors.text, minHeight: 48, fontFamily: FONT.regular },
+  backBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, borderWidth: 1, borderColor: colors.border },
+  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, paddingHorizontal: space.lg, minHeight: 48 },
+  input: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.borderHi, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: colors.text, minHeight: 48, fontFamily: FONT.regular },
   pill: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, alignSelf: 'flex-start' },
   section: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: space.xl, marginBottom: space.md },
   statIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center' },

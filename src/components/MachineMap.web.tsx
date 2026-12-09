@@ -23,11 +23,11 @@ export function MachineMap({ machines, me, onSelect }: { machines: Machine[]; me
   });
   const grid = Array.from({ length: 7 }, (_, i) => i);
   return (
-    <View style={{ flex: 1, backgroundColor: '#E4EFE8' }} onLayout={(e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-      {grid.map((i) => <View key={'v' + i} style={{ position: 'absolute', top: 0, bottom: 0, left: `${(i + 1) * 12.5}%`, width: 1, backgroundColor: '#CFE0D6' }} />)}
-      {grid.map((i) => <View key={'h' + i} style={{ position: 'absolute', left: 0, right: 0, top: `${(i + 1) * 12.5}%`, height: 1, backgroundColor: '#CFE0D6' }} />)}
+    <View style={{ flex: 1, backgroundColor: '#0E2A1C' }} onLayout={(e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      {grid.map((i) => <View key={'v' + i} style={{ position: 'absolute', top: 0, bottom: 0, left: `${(i + 1) * 12.5}%`, width: 1, backgroundColor: '#17402A' }} />)}
+      {grid.map((i) => <View key={'h' + i} style={{ position: 'absolute', left: 0, right: 0, top: `${(i + 1) * 12.5}%`, height: 1, backgroundColor: '#17402A' }} />)}
       {/* Sungai skematis untuk memberi rasa peta kota */}
-      <View style={{ position: 'absolute', left: '-10%', right: '-10%', top: '46%', height: 14, backgroundColor: '#BFD9EC', transform: [{ rotate: '-8deg' }] }} />
+      <View style={{ position: 'absolute', left: '-10%', right: '-10%', top: '46%', height: 14, backgroundColor: '#1E4A66', transform: [{ rotate: '-8deg' }] }} />
       {size.w > 0 && pts.map((m) => {
         const { x, y } = xy({ lat: m.latitude!, lng: m.longitude! });
         const c = !m.is_online ? colors.textFaint : m.operational_status === 'full' ? colors.danger : colors.primary;
@@ -40,7 +40,7 @@ export function MachineMap({ machines, me, onSelect }: { machines: Machine[]; me
       {sel ? (() => {
         const m = machines.find((x) => x.id === sel)!;
         return (
-          <View style={{ position: 'absolute', left: 10, right: 10, bottom: 10, backgroundColor: '#fff', borderRadius: 12, padding: 10 }}>
+          <View style={{ position: 'absolute', left: 10, right: 10, bottom: 10, backgroundColor: colors.surface, borderRadius: 12, padding: 10 }}>
             <Text style={{ fontWeight: '800' }}>{m.machine_name}</Text>
             <Text style={{ fontSize: 12, color: colors.textMuted }}>{m.machine_code} · {m.is_online ? 'Online' : 'Offline'} · {m.operational_status === 'full' ? 'Penuh' : 'Tersedia'} ({Math.round(Number(m.fill_percentage))}%)</Text>
           </View>

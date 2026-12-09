@@ -1,38 +1,63 @@
 import { Platform } from 'react-native';
 
+/**
+ * Tema gelap WasteUp (hijau tua + emas), mengikuti mockup Des 2026.
+ * Nama token tetap sama dengan tema terang sebelumnya supaya semua layar ikut berubah:
+ * - bg/card/surface: lapisan latar (paling gelap → paling terang)
+ * - primary: hijau terang untuk aksi & status berhasil
+ * - gold: poin, reward, dan tombol utama non-scan
+ */
 export const colors = {
-  primary: '#11704A',
-  primaryDark: '#0B5236',
-  secondary: '#3DBA80',
-  mint: '#E8F6EF',
+  primary: '#2FB866',
+  primaryDark: '#1E8E4E',
+  secondary: '#5FD394',
+  /** Latar hijau samar untuk chip/ikon (dulu mint terang). */
+  mint: '#123D27',
   white: '#FFFFFF',
-  bg: '#F4F6F5',
-  card: '#FFFFFF',
-  border: '#E3E8E5',
-  text: '#1F2A24',
-  textMuted: '#5F6B65',
-  textFaint: '#6F7A74',
-  danger: '#C8372D',
-  dangerBg: '#FDECEA',
-  warning: '#B7791F',
-  warningBg: '#FFF6E0',
-  info: '#1D5FA8',
-  infoBg: '#E7F0FB',
-  demo: '#7A3FB5',
-  demoBg: '#F3ECFB',
-  black: '#101412',
-  /** Emas brand (koin di logo): khusus poin & reward, dipakai secukupnya. */
-  gold: '#D4A437',
-  goldDark: '#8A6410',
-  goldBg: '#FBF3E0',
+  bg: '#061A10',
+  bgDeep: '#04120B',
+  card: '#0D2619',
+  cardHi: '#123222',
+  /** Permukaan terangkat: input, sheet, dialog (dulu putih). */
+  surface: '#143524',
+  border: '#1F4631',
+  borderHi: '#2B5E42',
+  text: '#F1F7F3',
+  textMuted: '#A8BEB1',
+  textFaint: '#7D978A',
+  danger: '#FF7A6B',
+  dangerBg: '#3A1714',
+  warning: '#F2B544',
+  warningBg: '#33280F',
+  info: '#7DB4F5',
+  infoBg: '#12263A',
+  demo: '#C9A3F5',
+  demoBg: '#2A1A3D',
+  black: '#020A06',
+  /** Emas brand (koin di logo): poin, reward, tombol utama. */
+  gold: '#E8B43A',
+  goldLight: '#F5CC5C',
+  goldDark: '#C9962A',
+  goldBg: '#2E2610',
+  /** Teks di atas tombol emas. */
+  onGold: '#1E1604',
+};
+
+/** Gradien yang dipakai berulang (atas-kiri → bawah-kanan). */
+export const gradients = {
+  screen: ['#0A2617', '#061A10', '#04120B'],
+  card: ['#16422B', '#0E2C1D'],
+  cta: ['#3CC877', '#1E8E4E'],
+  gold: ['#F5CC5C', '#D9A030'],
+  hero: ['#1C5A38', '#0F3523'],
 };
 
 export const radius = { sm: 10, md: 14, lg: 20, xl: 28, pill: 999 };
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
 
 export const shadow = Platform.select({
-  android: { elevation: 1 },
-  default: { shadowColor: '#0B3B27', shadowOpacity: 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
+  android: { elevation: 0 },
+  default: { shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
 }) as object;
 
 export const font = {

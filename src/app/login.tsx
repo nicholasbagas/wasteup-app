@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/AppText';
-import { LogoFull } from '@/components/Logo';
+import { LogoDark } from '@/components/Logo';
 import { Banner, Button, Field, Screen } from '@/components/ui';
 import { isConfigured, UI_PREVIEW } from '@/lib/config';
 import { supabase } from '@/lib/supabase';
@@ -27,11 +27,11 @@ export default function Login() {
   };
 
   return (
-    <Screen bg={colors.white}>
+    <Screen bg={colors.bg}>
       <View style={{ alignItems: 'center', marginTop: space.lg, marginBottom: space.xl }}>
-        <LogoFull width={170} />
-        <Text style={[font.h2, { marginTop: space.md }]}>Masuk ke akunmu</Text>
-        <Text style={font.small}>Your Waste, Your Value.</Text>
+        <LogoDark size={84} tagline={false} />
+        <Text style={[font.h2, { marginTop: space.lg }]}>Masuk ke akunmu</Text>
+        <Text style={font.small}>Your Waste, Your <Text style={{ color: colors.gold, fontWeight: '700' }}>Value.</Text></Text>
       </View>
       {UI_PREVIEW ? (
         <Banner tone="info" icon="eye-outline" text="Pratinjau UI: tekan Masuk dengan akun contoh yang sudah terisi. Tidak ada server, semua data hanya contoh." />
@@ -42,12 +42,12 @@ export default function Login() {
       <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="nama@email.com" />
       <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" placeholder="Minimal 8 karakter" error={err} />
       <Pressable onPress={() => router.push('/forgot')} style={{ alignSelf: 'flex-end', marginBottom: space.lg }}>
-        <Text style={{ color: colors.primary, fontWeight: '700' }}>Lupa password?</Text>
+        <Text style={{ color: colors.secondary, fontWeight: '700' }}>Lupa password?</Text>
       </Pressable>
-      <Button title="Masuk" onPress={submit} loading={busy} disabled={!isConfigured} big />
+      <Button title="Masuk" onPress={submit} loading={busy} disabled={!isConfigured} big variant="gold" />
       <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: space.lg }}>
         <Text style={font.small}>Belum punya akun? </Text>
-        <Pressable onPress={() => router.push('/register')}><Text style={{ color: colors.primary, fontWeight: '700' }}>Daftar</Text></Pressable>
+        <Pressable onPress={() => router.push('/register')}><Text style={{ color: colors.secondary, fontWeight: '700' }}>Daftar</Text></Pressable>
       </View>
       <View style={{ height: 1, backgroundColor: colors.border, marginVertical: space.xl }} />
       <Button title="Coba Mode Demo (simulasi)" variant="ghost" icon="flask-outline" onPress={() => router.push('/demo')} />

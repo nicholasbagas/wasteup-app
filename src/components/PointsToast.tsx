@@ -26,17 +26,17 @@ export function PointsToast({ event, demo }: { event: { key: string; points: num
       pointerEvents="none"
       style={[st.wrap, { opacity: anim, transform: [{ scale: anim.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }, { translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [30, 0] }) }] }]}
     >
-      <View style={[st.box, { backgroundColor: ok ? colors.primary : colors.danger }]}>
-        <Ionicons name={ok ? 'checkmark-circle' : 'close-circle'} size={40} color={colors.white} />
+      <View style={[st.box, { borderColor: ok ? colors.primary : colors.danger }]}>
+        <Ionicons name={ok ? 'checkmark-circle' : 'close-circle'} size={44} color={ok ? colors.primary : colors.danger} />
         {ok ? (
           <>
-            <Text style={st.big}>+{event.points} POIN!</Text>
-            <Text style={st.small}>BOTOL BERHASIL DITERIMA</Text>
+            <Text style={[st.big, { color: colors.gold }]}>+{event.points} Poin</Text>
+            <Text style={st.small}>Botol berhasil diterima</Text>
             <Text style={st.tiny}>{demo ? 'Saldo DEMO diperbarui (bukan saldo asli)' : 'Saldo poin berhasil diperbarui'}</Text>
           </>
         ) : (
           <>
-            <Text style={st.big}>BOTOL DITOLAK</Text>
+            <Text style={[st.big, { color: colors.danger }]}>Botol ditolak</Text>
             <Text style={st.small}>{event.reason ?? 'Tidak memenuhi kriteria'}</Text>
             <Text style={st.tiny}>Ambil kembali botolmu · 0 poin</Text>
           </>
@@ -48,8 +48,8 @@ export function PointsToast({ event, demo }: { event: { key: string; points: num
 
 const st = StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, top: '30%', alignItems: 'center', zIndex: 50 },
-  box: { borderRadius: radius.xl, paddingVertical: 22, paddingHorizontal: 32, alignItems: 'center', minWidth: 240, elevation: 8 },
-  big: { color: colors.white, fontSize: 30, fontWeight: '900', marginTop: 6 },
-  small: { color: colors.white, fontSize: 14, fontWeight: '800', marginTop: 4, textAlign: 'center' },
-  tiny: { color: '#DDF3E8', fontSize: 12, marginTop: 4 },
+  box: { borderRadius: radius.xl, paddingVertical: 22, paddingHorizontal: 32, alignItems: 'center', minWidth: 250, elevation: 8, backgroundColor: colors.card, borderWidth: 2 },
+  big: { color: colors.white, fontSize: 30, fontWeight: '800', marginTop: 6 },
+  small: { color: colors.text, fontSize: 15, fontWeight: '700', marginTop: 4, textAlign: 'center' },
+  tiny: { color: colors.textMuted, fontSize: 12, marginTop: 4 },
 });

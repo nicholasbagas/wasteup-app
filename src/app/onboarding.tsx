@@ -37,7 +37,7 @@ export default function Onboarding() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={{ flexDirection: 'row', justifyContent: 'flex-end', padding: space.lg }}>
         <Pressable onPress={finish} hitSlop={10}><Text style={{ color: colors.textMuted, fontWeight: '700' }}>Lewati</Text></Pressable>
       </View>
@@ -55,7 +55,7 @@ export default function Onboarding() {
             <View style={{ height: Math.min(300, winH * 0.38), justifyContent: 'center' }}>
               {index === 0 ? <BinIllustration width={190} /> : (
                 <View style={{ width: 180, height: 180, borderRadius: 90, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center' }}>
-                  <Ionicons name={item.icon} size={88} color={colors.primary} />
+                  <Ionicons name={item.icon} size={88} color={colors.secondary} />
                 </View>
               )}
             </View>
@@ -66,11 +66,11 @@ export default function Onboarding() {
       />
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, marginBottom: space.xl }}>
         {PAGES.map((_, k) => (
-          <View key={k} style={{ width: k === i ? 24 : 8, height: 8, borderRadius: radius.pill, backgroundColor: k === i ? colors.primary : colors.border }} />
+          <View key={k} style={{ width: k === i ? 24 : 8, height: 8, borderRadius: radius.pill, backgroundColor: k === i ? colors.gold : colors.border }} />
         ))}
       </View>
       <View style={{ paddingHorizontal: space.xl, paddingBottom: space.xl }}>
-        <Button title={i === PAGES.length - 1 ? 'Mulai' : 'Lanjut'} onPress={next} big />
+        <Button title={i === PAGES.length - 1 ? 'Mulai' : 'Lanjut'} onPress={next} big variant="gold" />
       </View>
     </SafeAreaView>
   );

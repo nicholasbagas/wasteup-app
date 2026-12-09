@@ -3,28 +3,19 @@ import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/AppText';
+import { FilterChip } from '@/components/Brand';
 import { DepositRow } from '@/components/DepositRow';
 import { Button, Card, Empty, Screen, SkeletonList } from '@/components/ui';
-import { fmtInt } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import type { Deposit } from '@/lib/types';
 import { useWallet } from '@/store/wallet';
 import { colors, font, radius, space } from '@/theme';
 
-type Filter = 'today' | 'week' | 'month' | 'all';
+type Filter = 'all' | 'success' | 'pending' | 'rejected';
 const FILTERS: { k: Filter; label: string }[] = [
-  { k: 'today', label: 'Hari ini' }, { k: 'week', label: 'Minggu ini' }, { k: 'month', label: 'Bulan ini' }, { k: 'all', label: 'Semua' },
+  { k: 'all', label: 'Semua' }, { k: 'success', label: 'Berhasil' }, { k: 'pending', label: 'Menunggu' }, { k: 'rejected', label: 'Ditolak' },
 ];
 const PAGE = 30;
-
-function since(f: Filter): string | null {
-  const d = new Date();
-  if (f === 'all') return null;
-  d.setHours(0, 0, 0, 0);
-  if (f === 'week') d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); // Senin
-  if (f === 'month') d.setDate(1);
-  return d.toISOString();
-}
 
 export default function History() {
   const [filter, setFilter] = useState<Filter>('all');
@@ -37,8 +28,9 @@ export default function History() {
   const load = useCallback(async (from = 0, f: Filter = filter) => {
     let q = supabase.from('deposits').select('*, machines(machine_name, machine_code), products(product_name)')
       .order('created_at', { ascending: false }).range(from, from + PAGE - 1);
-    const s = since(f);
-    if (s) q = q.gte('created_at', s);
+    if (f === 'success') q = q.eq('status', 'success');
+    if (f === 'pending') q = q.in('status', ['pending', 'awaiting_sync']);
+    if (f === 'rejected') q = q.eq('accepted', false);
     const { data } = await q;
     const list = (data as Deposit[]) ?? [];
     setRows((prev) => (from === 0 ? list : [...prev, ...list]));
@@ -47,37 +39,30 @@ export default function History() {
   }, [filter]);
   useFocusEffect(useCallback(() => { load(0); }, [load, version]));
 
-  const accepted = rows.filter((r) => r.accepted);
   return (
     <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(0); setRefreshing(false); }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.md }}>
-        <Text style={[font.h1, { flex: 1 }]}>Riwayat</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.lg }}>
+        <Text style={[font.h2, { flex: 1 }]} accessibilityRole="header">Riwayat Transaksi</Text>
         <Pressable accessibilityRole="button" onPress={() => router.push('/points')} hitSlop={8}
-          style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, minHeight: 40, borderRadius: radius.pill, backgroundColor: colors.mint }}>
-          <Ionicons name="swap-vertical" size={16} color={colors.primary} />
-          <Text style={{ color: colors.primary, fontWeight: '700', marginLeft: 4 }}>Mutasi poin</Text>
+          style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, minHeight: 40, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borderHi }}>
+          <Ionicons name="wallet-outline" size={16} color={colors.gold} />
+          <Text style={{ color: colors.text, fontWeight: '600', marginLeft: 6 }}>Point Wallet</Text>
         </Pressable>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: space.md }}>
-        {FILTERS.map((f) => (
-          <Pressable key={f.k} accessibilityRole="button" accessibilityState={{ selected: filter === f.k }} onPress={() => { setFilter(f.k); load(0, f.k); }}
-            style={{ paddingHorizontal: 16, paddingVertical: 10, minHeight: 40, borderRadius: radius.pill, marginRight: 8, backgroundColor: filter === f.k ? colors.primary : colors.white, borderWidth: 1, borderColor: filter === f.k ? colors.primary : colors.border }}>
-            <Text style={{ color: filter === f.k ? colors.white : colors.text, fontWeight: '700' }}>{f.label}</Text>
-          </Pressable>
-        ))}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: space.lg, flexGrow: 0 }}>
+        {FILTERS.map((f) => <FilterChip key={f.k} label={f.label} on={filter === f.k} onPress={() => { setFilter(f.k); setLoaded(false); load(0, f.k); }} />)}
       </ScrollView>
-      <View style={{ flexDirection: 'row', gap: space.sm, marginBottom: space.md }}>
-        <Card style={{ flex: 1, padding: space.md }}><Text style={font.h3}>{fmtInt(accepted.length)}</Text><Text style={font.tiny}>botol diterima</Text></Card>
-        <Card style={{ flex: 1, padding: space.md }}><Text style={font.h3}>{fmtInt(accepted.reduce((a, r) => a + r.points, 0))}</Text><Text style={font.tiny}>poin diperoleh</Text></Card>
-      </View>
       <Card style={{ paddingVertical: 4 }}>
-        {!loaded ? <SkeletonList rows={5} /> : rows.length === 0 ? <Empty icon="time-outline" title="Belum ada setoran" text="Belum ada penyetoran botol pada periode ini." action="Scan QR mesin" onAction={() => router.push('/scanner')} /> : rows.map((d) => (
-          <View key={d.id} style={{ borderBottomWidth: 1, borderBottomColor: colors.border }}>
+        {!loaded ? <SkeletonList rows={5} /> : rows.length === 0 ? (
+          <Empty icon="time-outline" title={filter === 'all' ? 'Belum ada setoran' : 'Tidak ada transaksi'} text={filter === 'all' ? 'Scan QR di mesin untuk setoran pertamamu.' : 'Tidak ada transaksi dengan status ini.'} action={filter === 'all' ? 'Scan QR mesin' : undefined} onAction={() => router.push('/scanner')} />
+        ) : rows.map((d, i) => (
+          <View key={d.id} style={{ borderBottomWidth: i < rows.length - 1 ? 1 : 0, borderBottomColor: colors.border }}>
             <DepositRow d={{ ...d, product_name: d.products?.product_name, machine_name: d.machines?.machine_name }} onPress={() => router.push({ pathname: '/transaction/[id]', params: { id: d.id } })} />
           </View>
         ))}
       </Card>
       {more ? <Button title="Muat lebih banyak" variant="ghost" onPress={() => load(rows.length)} style={{ marginTop: space.md }} /> : null}
+      {loaded && !more && rows.length > 0 ? <Text style={[font.tiny, { textAlign: 'center', marginTop: space.lg }]}>Tidak ada transaksi lainnya</Text> : null}
     </Screen>
   );
 }

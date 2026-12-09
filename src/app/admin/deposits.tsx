@@ -28,7 +28,7 @@ export default function AdminDeposits() {
       <TopBar title="Transaksi" />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: space.md }}>
         {FS.map((x) => (
-          <Pressable key={x.k} onPress={() => { setF(x.k); load(x.k); }} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: f === x.k ? colors.primary : colors.white }}>
+          <Pressable key={x.k} onPress={() => { setF(x.k); load(x.k); }} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: f === x.k ? colors.primary : colors.surface }}>
             <Text style={{ color: f === x.k ? colors.white : colors.text, fontWeight: '700' }}>{x.label}</Text>
           </Pressable>
         ))}

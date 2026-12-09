@@ -1,19 +1,22 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as Location from 'expo-location';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Defs, LinearGradient as SvgLinearGradient, Path, Stop } from 'react-native-svg';
 import { Text } from '@/components/AppText';
+import { Bottle, Gradient, GoldCoin, LeafGlow, OutlineChip, PillButton, ScaleIcon } from '@/components/Brand';
 import { DepositRow } from '@/components/DepositRow';
 import { LogoMark } from '@/components/Logo';
-import { Banner, Card, Empty, Pill, Screen, SectionTitle, Skeleton, SkeletonList } from '@/components/ui';
-import { fmtDateTime, fmtInt, fmtWeight } from '@/lib/format';
+import { Banner, Card, Empty, Screen, SectionTitle, Skeleton, SkeletonList } from '@/components/ui';
+import { fmtDistance, fmtInt, fmtWeight, haversineKm } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
-import type { Deposit, Machine, SessionRow } from '@/lib/types';
+import type { Deposit, LedgerRow, Machine, SessionRow } from '@/lib/types';
 import { firstName, useAuth } from '@/store/auth';
 import { useWallet } from '@/store/wallet';
-import { colors, font, radius, space } from '@/theme';
+import { colors, font, gradients, radius, space } from '@/theme';
 
-/** Satu tips per hari (bergilir), supaya Home tidak penuh kartu. */
+/** Satu tips per hari (bergilir). */
 const TIPS = [
   { icon: 'water-outline' as const, title: 'Kosongkan botol dulu', text: 'Botol yang masih berisi ditolak mesin. Habiskan atau buang isinya sebelum disetor.' },
   { icon: 'barcode-outline' as const, title: 'Barcode menghadap ke atas', text: 'Masukkan botol rebah, bagian bawah dulu. Barcode terbaca = poin penuh, tidak terbaca = setengah.' },
@@ -29,57 +32,92 @@ export default function Home() {
   const sync = useWallet((s) => s.sync);
   const version = useWallet((s) => s.version);
   const [recent, setRecent] = useState<Deposit[] | null>(null);
+  const [lastGain, setLastGain] = useState<number | null>(null);
   const [lastSession, setLastSession] = useState<LastSession | null>(null);
-  const [machine, setMachine] = useState<Machine | null>(null);
+  const [nearest, setNearest] = useState<{ m: Machine; km: number | null; why: 'near' | 'last' | 'any' } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const tip = useMemo(() => TIPS[Math.floor(Date.now() / 86400000) % TIPS.length], []);
 
   const load = useCallback(async () => {
-    const [{ data: d }, { data: s }] = await Promise.all([
-      supabase.from('deposits').select('*, machines(machine_name, machine_code), products(product_name)').order('created_at', { ascending: false }).limit(2),
+    const [{ data: d }, { data: s }, { data: l }, { data: ms }] = await Promise.all([
+      supabase.from('deposits').select('*, machines(machine_name, machine_code), products(product_name)').order('created_at', { ascending: false }).limit(1),
       supabase.from('sessions').select('*, machines(machine_name)').order('started_at', { ascending: false }).limit(1),
+      supabase.from('point_ledger').select('*').order('created_at', { ascending: false }).limit(1),
+      supabase.from('machine_map').select('*'),
     ]);
     setRecent((d as Deposit[]) ?? []);
     const sess = (s?.[0] as LastSession) ?? null;
     setLastSession(sess);
-    if (sess) {
-      const { data: m } = await supabase.from('machine_map').select('*').eq('id', sess.machine_id).maybeSingle();
-      setMachine((m as Machine) ?? null);
+    const led = (l?.[0] as LedgerRow) ?? null;
+    setLastGain(led && led.points_change > 0 ? led.points_change : null);
+
+    // Mesin terdekat: lokasi hanya dipakai kalau izin SUDAH diberikan (Home tidak memunculkan dialog izin).
+    const list = ((ms as Machine[]) ?? []).filter((m) => m.operational_status !== 'inactive');
+    let me: { lat: number; lng: number } | null = null;
+    try {
+      const perm = await Location.getForegroundPermissionsAsync();
+      if (perm.granted) {
+        const pos = (await Location.getLastKnownPositionAsync()) ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+        if (pos) me = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      }
+    } catch { /* lokasi tidak tersedia: tampilkan tanpa jarak */ }
+    if (me) {
+      const here = me;
+      const withKm = list.filter((m) => m.latitude != null && m.longitude != null)
+        .map((m) => ({ m, km: haversineKm(here, { lat: m.latitude as number, lng: m.longitude as number }) }))
+        .sort((a, b) => a.km - b.km);
+      if (withKm[0]) return setNearest({ ...withKm[0], why: 'near' });
     }
+    const last = sess ? list.find((m) => m.id === sess.machine_id) : undefined;
+    setNearest(last ? { m: last, km: null, why: 'last' } : list[0] ? { m: list[0], km: null, why: 'any' } : null);
   }, []);
 
   useFocusEffect(useCallback(() => { load(); }, [load, version]));
 
   const live = lastSession && ['pending', 'active'].includes(lastSession.session_status) && lastSession.origin === 'app' ? lastSession : null;
+  const name = firstName(profile);
 
   return (
     <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await Promise.all([load(), useWallet.getState().load()]); setRefreshing(false); }}>
-      {/* Sapaan */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.lg }}>
-        <LogoMark size={40} />
-        <View style={{ flex: 1, marginLeft: space.md }}>
-          <Text style={font.small}>Selamat datang kembali,</Text>
-          <Text style={font.h2} numberOfLines={1}>{firstName(profile)}</Text>
+      {/* Hiasan latar: bola dunia + daun samar di kanan atas (dekoratif saja) */}
+      <View pointerEvents="none" style={{ position: 'absolute', top: 44, right: -44, opacity: 0.2 }} importantForAccessibility="no-hide-descendants">
+        <Ionicons name="earth" size={190} color={colors.primary} />
+      </View>
+      <LeafGlow size={110} style={{ top: 120, right: 100 }} opacity={0.2} />
+
+      {/* Header */}
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <LogoMark size={44} />
+        <View style={{ flex: 1, marginLeft: space.sm }}>
+          <Text style={{ color: colors.text, fontSize: 22, fontWeight: '800', lineHeight: 26 }}>WasteUp</Text>
+          <Text style={{ color: colors.text, fontSize: 12 }}>Your Waste, Your <Text style={{ color: colors.gold, fontSize: 12, fontWeight: '700' }}>Value.</Text></Text>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Notifikasi" onPress={() => router.push('/notifications')} hitSlop={10}
-          style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, marginRight: space.sm }}>
-          <Ionicons name="notifications-outline" size={22} color={colors.text} />
+          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="notifications-outline" size={24} color={colors.text} />
         </Pressable>
+        <View style={{ width: 1, height: 28, backgroundColor: colors.border, marginHorizontal: space.sm }} />
         <Pressable accessibilityRole="button" accessibilityLabel="Profil" onPress={() => router.push('/profile')}>
           {profile?.avatar_url ? (
-            <Image source={{ uri: profile.avatar_url }} style={{ width: 44, height: 44, borderRadius: 22 }} />
+            <Image source={{ uri: profile.avatar_url }} style={{ width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: colors.borderHi }} />
           ) : (
-            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 17 }}>{firstName(profile).charAt(0).toUpperCase()}</Text>
+            <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: colors.mint, borderWidth: 2, borderColor: colors.borderHi, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: colors.secondary, fontWeight: '800', fontSize: 18 }}>{name.charAt(0).toUpperCase()}</Text>
             </View>
           )}
         </Pressable>
       </View>
 
+      {/* Sapaan */}
+      <View style={{ marginTop: space.xl, marginBottom: space.lg, paddingRight: 80 }}>
+        <Text style={{ color: colors.text, fontSize: 28, fontWeight: '800' }} numberOfLines={1}>Halo, {name}! 👋</Text>
+        <Text style={{ color: colors.textMuted, fontSize: 15, lineHeight: 22, marginTop: 4 }}>Terus berkontribusi untuk lingkungan yang lebih bersih!</Text>
+      </View>
+
       {sync === 'offline' ? <Banner tone="warning" icon="cloud-offline" text="Koneksi ke server terputus. Saldo yang tampil mungkin belum terbaru. Tarik layar ke bawah untuk memuat ulang." /> : null}
 
       {live ? (
-        <Card onPress={() => router.push({ pathname: '/session/[id]', params: { id: live.id } })} style={{ backgroundColor: colors.infoBg, borderColor: '#C8DBF2', marginBottom: space.md, flexDirection: 'row', alignItems: 'center' }}>
+        <Card onPress={() => router.push({ pathname: '/session/[id]', params: { id: live.id } })} style={{ backgroundColor: colors.infoBg, borderColor: colors.info, marginBottom: space.md, flexDirection: 'row', alignItems: 'center' }}>
           <Ionicons name="radio-outline" size={22} color={colors.info} />
           <View style={{ flex: 1, marginLeft: space.md }}>
             <Text style={{ color: colors.info, fontWeight: '800' }}>Sesi penyetoran sedang berjalan</Text>
@@ -89,55 +127,67 @@ export default function Home() {
         </Card>
       ) : null}
 
-      {/* Fokus utama 1: poin */}
-      <Pressable accessibilityRole="button" accessibilityLabel={`Saldo ${wallet ? fmtInt(wallet.balance) : ''} poin. Lihat rincian`} onPress={() => router.push('/points')}
-        style={({ pressed }) => [{ backgroundColor: colors.primary, borderRadius: radius.xl, padding: space.xl }, pressed && { opacity: 0.92 }]}>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: colors.gold, marginRight: 8 }} />
-          <Text style={{ color: '#CDEEDD', fontWeight: '700' }}>Saldo poin</Text>
+      {/* Saldo poin */}
+      <Gradient stops={gradients.card} style={{ borderRadius: radius.xl, borderWidth: 1, borderColor: colors.borderHi }}>
+        <Svg pointerEvents="none" width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
+          <Defs>
+            <SvgLinearGradient id="homeSwoosh" x1="0" y1="0" x2="1" y2="0">
+              <Stop offset="0" stopColor={colors.goldDark} stopOpacity="0.2" /><Stop offset="1" stopColor={colors.goldLight} stopOpacity="0.95" />
+            </SvgLinearGradient>
+          </Defs>
+          <Path d="M58 0 C 70 30, 86 4, 100 24 L 100 0 Z" fill="url(#homeSwoosh)" />
+          <Path d="M58 0 C 70 30, 86 4, 100 24" stroke={colors.goldLight} strokeWidth="0.6" fill="none" opacity="0.8" />
+        </Svg>
+        <View style={{ padding: space.lg, paddingVertical: space.xl, flexDirection: 'row', alignItems: 'center' }}>
+          <GoldCoin size={58} />
+          <View style={{ flex: 1, marginLeft: space.lg }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={{ color: colors.text, fontSize: 14 }}>Saldo Poin Kamu</Text>
+              <OutlineChip label="Lihat Detail" onPress={() => router.push('/points')} />
+            </View>
+            {wallet ? (
+              <Text style={{ color: colors.white, fontSize: 36, fontWeight: '800', lineHeight: 44 }} accessibilityLabel={`${fmtInt(wallet.balance)} poin`}>
+                {fmtInt(wallet.balance)} <Text style={{ fontSize: 20, fontWeight: '700', color: colors.white }}>Poin</Text>
+              </Text>
+            ) : <Skeleton width={130} height={36} style={{ marginVertical: 4 }} />}
+            {lastGain ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Ionicons name="arrow-up" size={14} color={colors.secondary} />
+                <Text style={{ color: colors.textMuted, fontSize: 13, marginLeft: 4 }}><Text style={{ color: colors.secondary, fontSize: 13, fontWeight: '700' }}>+{fmtInt(lastGain)}</Text> dari transaksi terakhir</Text>
+              </View>
+            ) : <Text style={{ color: colors.textFaint, fontSize: 13 }}>Poin bertambah setelah server mengonfirmasi.</Text>}
+          </View>
         </View>
-        {wallet ? (
-          <Text style={{ color: colors.white, fontSize: 40, fontWeight: '800', marginTop: 6 }}>{fmtInt(wallet.balance)} <Text style={{ fontSize: 18, fontWeight: '700', color: colors.white }}>poin</Text></Text>
-        ) : <Skeleton width={140} height={40} style={{ marginTop: 10, backgroundColor: 'rgba(255,255,255,0.25)' }} />}
-        <View style={{ flexDirection: 'row', marginTop: space.md, paddingTop: space.md, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.18)' }}>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: '#CDEEDD', fontSize: 12 }}>Botol disetor</Text>
-            <Text style={{ color: colors.white, fontWeight: '800', fontSize: 16 }}>{fmtInt(wallet?.total_bottles)}</Text>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: '#CDEEDD', fontSize: 12 }}>Berat terkumpul</Text>
-            <Text style={{ color: colors.white, fontWeight: '800', fontSize: 16 }}>{fmtWeight(wallet?.total_weight_g)}</Text>
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-end' }}>
-            <Text style={{ color: colors.white, fontWeight: '700' }}>Rincian</Text>
-            <Ionicons name="chevron-forward" size={16} color={colors.white} />
-          </View>
-        </View>
-      </Pressable>
+      </Gradient>
 
-      {/* Fokus utama 2: Scan QR */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Scan QR mesin untuk mulai setor botol"
-        onPress={() => router.push('/scanner')}
-        style={({ pressed }) => [{ marginTop: space.md, backgroundColor: colors.white, borderRadius: radius.xl, padding: space.lg, flexDirection: 'row', alignItems: 'center', borderWidth: 2, borderColor: colors.primary }, pressed && { backgroundColor: colors.mint, transform: [{ scale: 0.99 }] }]}
-      >
-        <View style={{ width: 56, height: 56, borderRadius: 18, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="qr-code-outline" size={30} color={colors.white} />
-        </View>
-        <View style={{ marginLeft: space.lg, flex: 1 }}>
-          <Text style={{ color: colors.text, fontSize: 19, fontWeight: '800' }}>Scan QR mesin</Text>
-          <Text style={font.small}>Mulai setor botol di Smart Lid WasteUp</Text>
-        </View>
-        <Ionicons name="arrow-forward" size={24} color={colors.primary} />
-      </Pressable>
+      {/* Aksi utama */}
+      <PillButton title="Scan QR untuk Setor" icon="scan-outline" onPress={() => router.push('/scanner')}
+        accessibilityLabel="Scan QR mesin untuk mulai setor botol" style={{ marginTop: space.lg }} height={64} />
 
-      {/* Aktivitas terakhir */}
-      <SectionTitle title="Aktivitas terakhir" action={recent && recent.length ? 'Lihat semua' : undefined} onAction={() => router.push('/history')} />
+      {/* Statistik */}
+      <Card style={{ marginTop: space.lg, paddingHorizontal: space.md }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 }}>
+          <Text style={[font.h3, { flexShrink: 1 }]}>Statistik Daur Ulang Kamu</Text>
+          <Pressable onPress={() => router.push('/points')} hitSlop={10} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', marginLeft: 8 }}>
+            <Text style={{ color: colors.secondary, fontWeight: '600', fontSize: 13 }}>Lihat Semua</Text>
+            <Ionicons name="arrow-forward" size={14} color={colors.secondary} style={{ marginLeft: 4 }} />
+          </Pressable>
+        </View>
+        <View style={{ flexDirection: 'row', marginTop: space.lg }}>
+          <StatCol icon={<Bottle height={34} />} value={wallet ? fmtInt(wallet.total_bottles) : null} label="Botol Terkumpul" />
+          <View style={{ width: 1, backgroundColor: colors.border }} />
+          <StatCol icon={<ScaleIcon size={28} />} value={wallet ? fmtWeight(wallet.total_weight_g) : null} label="Total Berat" />
+          <View style={{ width: 1, backgroundColor: colors.border }} />
+          <StatCol icon={<Ionicons name="star" size={26} color={colors.gold} />} value={wallet ? fmtInt(wallet.total_earned) : null} label="Total Poin" />
+        </View>
+      </Card>
+
+      {/* Aktivitas terbaru */}
+      <SectionTitle title="Aktivitas Terbaru" action={recent && recent.length ? 'Lihat Semua' : undefined} onAction={() => router.push('/history')} />
       <Card style={{ paddingVertical: space.xs }}>
-        {recent === null ? <SkeletonList rows={2} /> : recent.length ? recent.map((d) => (
-          <DepositRow key={d.id}
-            d={{ ...d, product_name: d.products?.product_name, machine_name: d.machines?.machine_name }}
+        {recent === null ? <SkeletonList rows={1} /> : recent.length ? recent.map((d) => (
+          <DepositRow key={d.id} showId
+            d={{ ...d, product_name: d.products?.product_name }}
             onPress={() => router.push({ pathname: '/transaction/[id]', params: { id: d.id } })}
           />
         )) : (
@@ -145,45 +195,39 @@ export default function Home() {
         )}
       </Card>
 
-      {/* Status mesin terakhir */}
-      {machine ? (
-        <Card onPress={() => router.push({ pathname: '/machine/[id]', params: { id: machine.id } })} style={{ marginTop: space.md, flexDirection: 'row', alignItems: 'center', padding: space.md }}>
-          <Ionicons name="hardware-chip-outline" size={22} color={colors.primary} />
-          <View style={{ flex: 1, marginLeft: space.md }}>
-            <Text style={[font.body, { fontWeight: '700' }]} numberOfLines={1}>{machine.machine_name}</Text>
-            <Text style={font.tiny}>Mesin terakhir dipakai · {fmtDateTime(lastSession?.started_at)}</Text>
+      {/* Mesin terdekat */}
+      {nearest ? (
+        <Card style={{ marginTop: space.lg, flexDirection: 'row', alignItems: 'center', padding: 0, overflow: 'hidden' }}>
+          <Gradient stops={gradients.hero} style={{ width: 76, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', minHeight: 84 }}>
+            <Ionicons name="trash-bin" size={32} color={colors.secondary} />
+          </Gradient>
+          <View style={{ flex: 1, padding: space.md }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Ionicons name="location" size={16} color={colors.primary} />
+              <Text style={[font.body, { fontWeight: '700', marginLeft: 4 }]} numberOfLines={1}>
+                {nearest.why === 'near' ? 'Mesin Terdekat' : nearest.why === 'last' ? 'Mesin Terakhir' : 'Mesin WasteUp'}
+              </Text>
+            </View>
+            <Text style={font.tiny} numberOfLines={2}>
+              {nearest.km != null ? `${fmtDistance(nearest.km)} • ` : ''}{nearest.m.location || nearest.m.machine_name}
+            </Text>
+            <Text style={[font.tiny, { color: !nearest.m.is_online ? colors.textFaint : nearest.m.operational_status === 'active' ? colors.secondary : colors.warning, fontWeight: '700' }]}>
+              {!nearest.m.is_online ? 'Offline' : nearest.m.operational_status === 'full' ? 'Penuh' : nearest.m.operational_status === 'active' ? 'Siap dipakai' : 'Perawatan'}
+            </Text>
           </View>
-          <Pill
-            label={!machine.is_online ? 'Offline' : machine.operational_status === 'full' ? 'Penuh' : machine.operational_status === 'active' ? 'Siap' : 'Perawatan'}
-            icon={!machine.is_online ? 'cloud-offline-outline' : machine.operational_status === 'active' ? 'checkmark-circle' : 'alert-circle'}
-            tone={!machine.is_online ? 'gray' : machine.operational_status === 'active' ? 'green' : 'yellow'}
-          />
+          <View style={{ paddingRight: space.md }}>
+            <OutlineChip label="Lihat Map" onPress={() => router.push('/machines')} />
+          </View>
         </Card>
       ) : null}
-      <Pressable accessibilityRole="button" onPress={() => router.push('/machines')} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: space.md, minHeight: 44 }}>
-        <Ionicons name="location-outline" size={18} color={colors.primary} />
-        <Text style={{ color: colors.primary, fontWeight: '700', marginLeft: 6 }}>Cari lokasi mesin terdekat</Text>
-      </Pressable>
-
-      {/* Reward */}
-      <Card onPress={() => router.push('/reward')} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.goldBg, borderColor: '#EBD9A8' }}>
-        <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="gift-outline" size={20} color={colors.white} />
-        </View>
-        <View style={{ flex: 1, marginLeft: space.md }}>
-          <Text style={[font.body, { fontWeight: '700' }]}>Penukaran poin segera hadir</Text>
-          <Text style={font.small}>Kumpulkan poin dari sekarang. Lihat cara poin dihitung.</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.goldDark} />
-      </Card>
 
       {/* Edukasi */}
-      <SectionTitle title="Tips hari ini" action="Cara kerja mesin" onAction={() => router.push('/how-it-works')} />
-      <Card style={{ flexDirection: 'row' }}>
+      <Card style={{ flexDirection: 'row', marginTop: space.lg }} onPress={() => router.push('/how-it-works')}>
         <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name={tip.icon} size={20} color={colors.primary} />
+          <Ionicons name={tip.icon} size={20} color={colors.secondary} />
         </View>
         <View style={{ flex: 1, marginLeft: space.md }}>
+          <Text style={[font.tiny, { color: colors.gold, fontWeight: '700' }]}>TIPS HARI INI</Text>
           <Text style={[font.body, { fontWeight: '700' }]}>{tip.title}</Text>
           <Text style={font.small}>{tip.text}</Text>
         </View>
@@ -193,5 +237,17 @@ export default function Home() {
         <Text style={{ color: colors.demo, fontWeight: '700' }}>Coba Mode Demo (simulasi mesin)</Text>
       </Pressable>
     </Screen>
+  );
+}
+
+function StatCol({ icon, value, label }: { icon: React.ReactNode; value: string | null; label: string }) {
+  return (
+    <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
+      <View style={{ width: 30, alignItems: 'center' }}>{icon}</View>
+      <View style={{ marginLeft: 6, flexShrink: 1 }}>
+        {value != null ? <Text style={{ color: colors.text, fontSize: 17, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit>{value}</Text> : <Skeleton width={40} height={18} />}
+        <Text style={[font.tiny, { lineHeight: 15 }]} numberOfLines={2}>{label}</Text>
+      </View>
+    </View>
   );
 }

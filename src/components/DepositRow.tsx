@@ -1,8 +1,8 @@
-import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/AppText';
-import { bottleLabel, fmtDateTime, fmtVolume, fmtWeight, STATUS_LABEL } from '@/lib/format';
+import { BottleBadge, StatusBadge } from '@/components/Brand';
+import { bottleLabel, fmtDateTime, fmtWeight, STATUS_LABEL } from '@/lib/format';
 import { colors, font } from '@/theme';
 
 export interface DepositLike {
@@ -21,27 +21,28 @@ export interface DepositLike {
   title?: string;
 }
 
-export function DepositRow({ d, onPress, compact }: { d: DepositLike; onPress?: () => void; compact?: boolean }) {
+export function DepositRow({ d, onPress, compact, showId }: { d: DepositLike; onPress?: () => void; compact?: boolean; showId?: boolean }) {
   const pending = d.status === 'pending' || d.status === 'awaiting_sync';
-  const tone = !d.accepted ? colors.danger : pending ? colors.warning : colors.primary;
+  const tone = !d.accepted ? colors.danger : pending ? colors.warning : colors.secondary;
+  const label = !d.accepted ? 'Ditolak' : d.status ? STATUS_LABEL[d.status] ?? d.status : 'Berhasil';
+  const badgeTone = !d.accepted ? 'red' : pending ? 'gold' : 'green';
   return (
-    <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 12 }, pressed && { opacity: 0.7 }]}>
-      <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: d.accepted ? colors.mint : colors.dangerBg, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name={d.accepted ? 'water-outline' : 'close'} size={20} color={tone} />
-      </View>
+    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined}
+      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 12 }, pressed && { opacity: 0.7 }]}>
+      <BottleBadge size={46} tone={!d.accepted ? 'red' : pending ? 'yellow' : 'green'} />
       <View style={{ flex: 1 }}>
-        <Text style={[font.body, { fontWeight: '700' }]} numberOfLines={1}>{d.title ?? bottleLabel(d)}</Text>
+        <Text style={[font.body, { fontWeight: '700' }]} numberOfLines={1}>{d.title ?? (d.accepted ? 'Setoran Botol Plastik' : 'Botol ditolak')}</Text>
         <Text style={font.tiny} numberOfLines={1}>
           {d.accepted
-            ? `${fmtWeight(d.weight_g)} · ${fmtVolume(d.volume_ml)}${d.barcode_read === false ? ' · tanpa barcode' : ''}`
-            : d.rejection_reason ?? 'Ditolak'}
-          {!compact ? ` · ${fmtDateTime(d.created_at)}` : ''}
+            ? `${bottleLabel(d)} · ${fmtWeight(d.weight_g)}${d.barcode_read === false ? ' · tanpa barcode' : ''}`
+            : d.rejection_reason ?? 'Tidak memenuhi syarat'}
         </Text>
-        {!compact && d.machine_name ? <Text style={font.tiny} numberOfLines={1}>{d.machine_name}</Text> : null}
+        {showId ? <Text style={[font.tiny, { color: colors.textFaint }]} numberOfLines={1}>#WU{d.id.replace(/-/g, '').slice(0, 8).toUpperCase()}</Text> : null}
+        {!compact ? <Text style={[font.tiny, { color: colors.textFaint }]} numberOfLines={1}>{fmtDateTime(d.created_at)}{d.machine_name ? ` · ${d.machine_name}` : ''}</Text> : null}
       </View>
-      <View style={{ alignItems: 'flex-end' }}>
-        <Text style={{ fontWeight: '800', fontSize: 16, color: tone }}>{d.accepted ? `+${d.points}` : '0'}</Text>
-        {d.status ? <Text style={{ fontSize: 12, color: tone, fontWeight: '600' }}>{STATUS_LABEL[d.status] ?? d.status}</Text> : null}
+      <View style={{ alignItems: 'flex-end', gap: 6 }}>
+        <Text style={{ fontWeight: '800', fontSize: 16, color: tone }}>{d.accepted ? `+${d.points} Poin` : '0 Poin'}</Text>
+        <StatusBadge label={label} tone={badgeTone} />
       </View>
     </Pressable>
   );

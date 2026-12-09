@@ -29,7 +29,7 @@ export function WebDialogHost() {
   if (Platform.OS !== 'web' || !dlg) return null;
   return (
     <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center', padding: space.xl, zIndex: 1000 }}>
-      <View style={{ backgroundColor: colors.white, borderRadius: radius.xl, padding: space.xl, width: '100%', maxWidth: 360 }} accessibilityRole="alert">
+      <View style={{ backgroundColor: colors.surface, borderRadius: radius.xl, padding: space.xl, width: '100%', maxWidth: 360 }} accessibilityRole="alert">
         <Text style={font.h3}>{dlg.title}</Text>
         {dlg.message ? <Text style={[font.small, { marginTop: space.sm }]}>{dlg.message}</Text> : null}
         <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: space.sm, marginTop: space.lg, flexWrap: 'wrap' }}>

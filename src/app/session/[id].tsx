@@ -6,6 +6,7 @@ import { Alert, Animated, View } from 'react-native';
 import { FONT, Text } from '@/components/AppText';
 import { DepositRow } from '@/components/DepositRow';
 import { PointsToast } from '@/components/PointsToast';
+import { SuccessHero } from '@/components/SuccessHero';
 import { Banner, Button, Card, Empty, Loading, Pill, Screen, SectionTitle, TopBar } from '@/components/ui';
 import { callApi } from '@/lib/api';
 import { fmtDuration, fmtInt, fmtVolume, fmtWeight } from '@/lib/format';
@@ -103,17 +104,37 @@ export default function ActiveSession() {
   const live = session.session_status === 'pending' || session.session_status === 'active';
   const online = machine?.is_online ?? (machine?.last_seen_at ? Date.now() - new Date(machine.last_seen_at).getTime() < 120000 : false);
   const accepted = deposits.filter((d) => d.accepted).length;
+  const success = session.session_status === 'ended' && session.total_points > 0;
 
   if (!live) {
     return (
       <Screen>
-        <TopBar title="Ringkasan penyetoran" onBack={() => router.replace('/home')} />
-        <Card style={{ alignItems: 'center', backgroundColor: colors.primary }}>
-          <Ionicons name="trophy" size={44} color={colors.white} />
-          <Text style={{ color: '#CDEEDD', fontWeight: '700', marginTop: 8 }}>{session.session_status === 'expired' ? 'SESI KEDALUWARSA' : 'SESI SELESAI'}</Text>
-          <Text style={{ color: colors.white, fontSize: 40, fontWeight: '900' }}>+{fmtInt(session.total_points)}</Text>
-          <Text style={{ color: colors.white, fontWeight: '700' }}>poin dikonfirmasi server</Text>
-        </Card>
+        {success ? (
+          <SuccessHero
+            title="Setoran Berhasil!"
+            points={session.total_points}
+            detailTitle={session.total_bottles === 1 ? 'Botol Diterima' : `${fmtInt(session.total_bottles)} Botol Diterima`}
+            detailText={`${fmtVolume(session.total_volume)} • ${fmtWeight(session.total_weight)}`}
+            note="Poin dihitung dan dikonfirmasi oleh server WasteUp."
+            primary="Lihat Detail Transaksi"
+            onPrimary={() => {
+              const ok = deposits.filter((d) => d.accepted);
+              if (ok.length === 1) router.push({ pathname: '/transaction/[id]', params: { id: ok[0].id } });
+              else router.push('/history');
+            }}
+            onHome={() => router.replace('/home')}
+          />
+        ) : (
+          <>
+            <TopBar title="Ringkasan penyetoran" onBack={() => router.replace('/home')} />
+            <Card style={{ alignItems: 'center' }}>
+              <Ionicons name={session.session_status === 'expired' ? 'time-outline' : 'flag-outline'} size={40} color={colors.textMuted} />
+              <Text style={{ color: colors.textMuted, fontWeight: '700', marginTop: 8 }}>{session.session_status === 'expired' ? 'SESI KEDALUWARSA' : 'SESI SELESAI'}</Text>
+              <Text style={{ color: colors.text, fontSize: 32, fontWeight: '800' }}>+{fmtInt(session.total_points)} Poin</Text>
+              <Text style={font.small}>Tidak ada botol yang diterima di sesi ini.</Text>
+            </Card>
+          </>
+        )}
         {session.session_status === 'expired' ? (
           <Banner tone="warning" icon="time" text="Mesin tidak mengambil sesi dalam 90 detik (mungkin offline). Tidak ada botol yang tercatat. Coba pindai lagi." />
         ) : null}
@@ -125,14 +146,13 @@ export default function ActiveSession() {
           <SumRow icon="time" label="Durasi" value={fmtDuration(session.activated_at ?? session.started_at, session.ended_at)} />
           <SumRow icon="hardware-chip" label="Mesin" value={machine?.machine_name ?? '-'} />
         </Card>
-        <SectionTitle title="Botol dalam sesi ini" />
+        <SectionTitle title="Rincian sesi" />
         <Card>
           {deposits.length ? deposits.map((d) => (
             <DepositRow key={d.id} d={{ ...d, product_name: d.products?.product_name }} onPress={() => router.push({ pathname: '/transaction/[id]', params: { id: d.id } })} />
           )) : <Empty icon="water-outline" title="Tidak ada botol" />}
         </Card>
-        <Button title="Lihat poin saya" icon="wallet" onPress={() => router.replace('/points')} style={{ marginTop: space.lg }} />
-        <Button title="Kembali ke Home" variant="ghost" onPress={() => router.replace('/home')} style={{ marginTop: space.sm }} />
+        {!success ? <Button title="Kembali ke Beranda" variant="ghost" onPress={() => router.replace('/home')} style={{ marginTop: space.lg }} /> : null}
       </Screen>
     );
   }
@@ -144,18 +164,18 @@ export default function ActiveSession() {
         {sync !== 'live' ? (
           <Banner tone="warning" icon="sync" text={sync === 'connecting' ? 'Menghubungkan realtime…' : 'Menunggu sinkronisasi. Koneksi realtime terputus; poin baru dianggap final setelah server mengonfirmasi.'} />
         ) : null}
-        <Card style={{ backgroundColor: colors.black }}>
+        <Card style={{ backgroundColor: colors.cardHi, borderColor: colors.borderHi }}>
           <Text style={{ color: colors.secondary, fontWeight: '800', letterSpacing: 1 }}>
             {session.session_status === 'pending' ? 'MENUNGGU MESIN…' : 'PENYETORAN BERLANGSUNG'}
           </Text>
           <Text style={{ color: colors.white, fontSize: 20, fontWeight: '800', marginTop: 4 }}>{displayName(profile)}</Text>
-          <Text style={{ color: '#B9C4BE' }}>{machine?.machine_name ?? 'Mesin WasteUp'} · {machine?.machine_code}</Text>
-          {machine?.location ? <Text style={{ color: '#8A958F', fontSize: 12 }}>{machine.location}</Text> : null}
+          <Text style={{ color: colors.textMuted }}>{machine?.machine_name ?? 'Mesin WasteUp'} · {machine?.machine_code}</Text>
+          {machine?.location ? <Text style={{ color: colors.textFaint, fontSize: 12 }}>{machine.location}</Text> : null}
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', marginTop: space.lg }}>
-            <Animated.Text style={{ color: colors.white, fontSize: 48, fontFamily: FONT.extrabold, transform: [{ scale: pulse }] }}>{fmtInt(session.total_points)}</Animated.Text>
+            <Animated.Text style={{ color: colors.gold, fontSize: 48, fontFamily: FONT.extrabold, transform: [{ scale: pulse }] }}>{fmtInt(session.total_points)}</Animated.Text>
             <Text style={{ color: colors.white, fontSize: 16, fontWeight: '700', marginLeft: 6, marginBottom: 10 }}>poin sesi ini</Text>
           </View>
-          <Text style={{ color: '#8A958F', fontSize: 12 }}>Poin dihitung dan dikonfirmasi oleh server WasteUp.</Text>
+          <Text style={{ color: colors.textFaint, fontSize: 12 }}>Poin dihitung dan dikonfirmasi oleh server WasteUp.</Text>
         </Card>
         {session.session_status === 'pending' ? (
           <Banner tone="info" icon="hourglass" text="Server sudah membuat sesi. Menunggu mesin mengambilnya (biasanya beberapa detik). Layar mesin akan menyapamu." />
@@ -188,7 +208,7 @@ export default function ActiveSession() {
 
 function MiniStat({ label, value }: { label: string; value: string }) {
   return (
-    <View style={{ flex: 1, backgroundColor: colors.white, borderRadius: radius.md, padding: space.md }}>
+    <View style={{ flex: 1, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: space.md }}>
       <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
       <Text style={font.tiny}>{label}</Text>
     </View>
@@ -198,7 +218,7 @@ function MiniStat({ label, value }: { label: string; value: string }) {
 function SumRow({ icon, label, value }: { icon: React.ComponentProps<typeof Ionicons>['name']; label: string; value: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8 }}>
-      <Ionicons name={icon} size={18} color={colors.primary} />
+      <Ionicons name={icon} size={18} color={colors.secondary} />
       <Text style={[font.body, { flex: 1, marginLeft: 10 }]}>{label}</Text>
       <Text style={[font.body, { fontWeight: '800' }]}>{value}</Text>
     </View>
