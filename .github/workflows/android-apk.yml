@@ -8,6 +8,9 @@ on:
   push:
     tags: ['v*']
 
+permissions:
+  contents: write  # untuk menerbitkan APK ke halaman Releases (unduh langsung dari HP)
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -42,3 +45,14 @@ jobs:
         with:
           name: wasteup-apk
           path: android/app/build/outputs/apk/release/*.apk
+      # Salinan yang bisa diunduh langsung dari HP (tanpa zip, tanpa login bila repo publik):
+      # https://github.com/<pemilik>/<repo>/releases/download/demo-latest/WasteUp-demo.apk
+      - name: Terbitkan APK ke Releases (demo-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp $(ls android/app/build/outputs/apk/release/*.apk | head -1) WasteUp-demo.apk
+          gh release delete demo-latest --yes --cleanup-tag || true
+          gh release create demo-latest WasteUp-demo.apk --prerelease --target "$GITHUB_SHA" \
+            --title "WasteUp APK (Mode Demo / Pratinjau)" \
+            --notes "Build otomatis dari ${GITHUB_SHA::7}. Berisi data contoh, belum terhubung ke server. Belum diuji di HP asli."
