@@ -24,8 +24,10 @@ export default function RewardTab() {
   const [list, setList] = useState<Reward[] | null>(null);
   const [hist, setHist] = useState<Redemption[] | null>(null);
   const { width: winW } = useWindowDimensions();
-  const W = Platform.OS === 'web' ? Math.min(winW, 440) : winW;
-  const tileW = (W - space.lg * 2 - space.md) / 2;
+  // Lebar grid diukur langsung (onLayout) supaya selalu 2 kolom, termasuk di browser yang punya scrollbar.
+  const [gridW, setGridW] = useState(0);
+  const fallbackW = (Platform.OS === 'web' ? Math.min(winW, 440) : winW) - space.lg * 2 - 16;
+  const tileW = Math.floor(((gridW || fallbackW) - space.md) / 2);
 
   const load = useCallback(async () => {
     const [{ data: r }, { data: h }] = await Promise.all([
@@ -78,7 +80,7 @@ export default function RewardTab() {
       </Text>
 
       {/* Grid penyedia */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md, marginTop: space.md }}>
+      <View onLayout={(e) => setGridW(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md, marginTop: space.md }}>
         {list === null ? [0, 1, 2, 3].map((i) => <Skeleton key={i} width={tileW} height={170} radius={16} />) : providers.map((p) => {
           const enough = (wallet?.balance ?? 0) >= p.min;
           return (
