@@ -3,7 +3,7 @@ import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'ex
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import React, { useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient as SvgLinearGradient, Stop } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '@/components/AppText';
@@ -51,6 +51,9 @@ const ERR: Record<string, { title: string; cause: string; action: string; icon: 
   NOT_CONFIGURED: { icon: 'settings', title: 'Server belum diatur', cause: 'Aplikasi ini belum terhubung ke server WasteUp.', action: 'Gunakan Mode Demo untuk mencoba alurnya.' },
 };
 const FAIL = { icon: 'close-circle' as const, title: 'Transaksi gagal', cause: 'Server tidak dapat memproses permintaan ini.', action: 'Coba lagi. Bila berulang, hubungi bantuan.' };
+
+/** Kamera dipakai di semua HP, termasuk APK Pratinjau. Hanya versi web pratinjau yang tanpa kamera. */
+const NO_CAMERA = UI_PREVIEW && Platform.OS === 'web';
 
 const STEPS: { k: Step; label: string }[] = [
   { k: 'verify', label: 'Membaca QR' },
@@ -123,8 +126,8 @@ export default function Scanner() {
 
   const retry = () => { lock.current = false; setPhase({ k: 'scan' }); };
 
-  if (!UI_PREVIEW && !perm) return <View style={{ flex: 1, backgroundColor: colors.black }} />;
-  if (!UI_PREVIEW && perm && !perm.granted) {
+  if (!NO_CAMERA && !perm) return <View style={{ flex: 1, backgroundColor: colors.black }} />;
+  if (!NO_CAMERA && perm && !perm.granted) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, padding: space.xl, justifyContent: 'center' }}>
         <View style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' }}>
@@ -189,7 +192,7 @@ export default function Scanner() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.black }}>
-      {UI_PREVIEW ? (
+      {NO_CAMERA ? (
         <View style={[StyleSheet.absoluteFill, { backgroundColor: '#1A211D' }]} />
       ) : (
         <CameraView
@@ -206,7 +209,7 @@ export default function Scanner() {
             <Ionicons name="chevron-back" size={26} color="#fff" />
           </Pressable>
           <Text style={{ color: '#fff', fontWeight: '700', fontSize: 18 }} accessibilityRole="header">Scan QR</Text>
-          {!UI_PREVIEW ? (
+          {!NO_CAMERA ? (
             <Pressable onPress={() => setTorch((t) => !t)} style={[st.round, torch && { backgroundColor: colors.primaryDark }]} accessibilityRole="button" accessibilityLabel={torch ? 'Matikan senter' : 'Nyalakan senter'}>
               <Ionicons name={torch ? 'flashlight' : 'flashlight-outline'} size={22} color="#fff" />
             </Pressable>
@@ -233,7 +236,7 @@ export default function Scanner() {
             </View>
             {UI_PREVIEW ? (
               <View style={{ alignSelf: 'stretch', marginTop: space.md, gap: space.sm }}>
-                <Text style={[font.tiny, { textAlign: 'center', color: '#D6E2DB' }]}>Pratinjau tanpa kamera: pilih QR contoh untuk disimulasikan.</Text>
+                <Text style={[font.tiny, { textAlign: 'center', color: '#D6E2DB' }]}>{NO_CAMERA ? 'Pratinjau tanpa kamera: pilih QR contoh untuk disimulasikan.' : 'Pratinjau: pindai QR struk dari versi web (Simulasikan setor di mesin), atau pakai tombol di bawah.'}</Text>
                 <Button title="Simulasikan setor di mesin" icon="qr-code-outline" onPress={() => setSim(true)} />
                 <Button title="QR sesi (mode lama)" icon="link-outline" variant="secondary"
                   onPress={() => onScan({ data: `WU1.S.WST-SBY-0001.${currentWindow()}.${'0'.repeat(32)}` } as BarcodeScanningResult)} />
