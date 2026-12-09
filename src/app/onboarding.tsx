@@ -12,7 +12,7 @@ import { colors, font, radius, space } from '@/theme';
 
 const PAGES = [
   { icon: 'leaf' as const, title: 'Ubah sampah menjadi nilai', text: 'Setiap botol plastik PET dan HDPE yang kamu setorkan ke mesin WasteUp tercatat dan bernilai poin.' },
-  { icon: 'qr-code' as const, title: 'Scan QR dan setorkan botol', text: 'Pindai QR di layar mesin, lalu masukkan botol satu per satu dalam posisi rebah, barcode menghadap ke atas.' },
+  { icon: 'qr-code' as const, title: 'Setor botol, lalu scan QR struk', text: 'Masukkan botol satu per satu dalam posisi rebah, tekan Selesai, lalu pindai QR struk yang muncul di layar mesin.' },
   { icon: 'wallet' as const, title: 'Kumpulkan poin melalui WasteUp', text: 'Mesin memeriksa botol, server menghitung poin, dan saldo di Wallet bertambah otomatis secara realtime.' },
 ];
 

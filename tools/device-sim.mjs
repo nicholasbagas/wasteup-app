@@ -12,6 +12,7 @@
  *   export WU_MACHINE_SECRET=<64 hex dari dashboard admin>
  *   node tools/device-sim.mjs            # mode interaktif + "LCD virtual" di http://localhost:8787
  *   node tools/device-sim.mjs qr         # cetak teks QR sesi saat ini
+ *   node tools/device-sim.mjs struk 1 2 4  # QR STRUK (mode offline): botol 1, 2, 4 → teks QR + LCD virtual
  *
  * Tombol di mode interaktif:
  *   1 botol 600 ml barcode   2 botol 330 ml barcode   3 botol 1,5 L barcode
@@ -73,6 +74,16 @@ if (process.argv[2] === 'qr') {
   process.exit(0);
 }
 
+/** QR struk: format WU1.R (lihat qrformat.ts). Tidak butuh internet; ID acak tiap struk. */
+export function receiptQr(bottles) {
+  const rid = Array.from(randomBytes(10), (b) => '0123456789abcdefghijklmnopqrstuvwxyz'[b % 36]).join('');
+  const items = bottles.map((b) => {
+    const f = b.material === 'HDPE' ? (b.barcode_read ? 'C' : 'D') : (b.barcode_read ? 'A' : 'B');
+    return `${Math.round(b.volume_ml).toString(36)}-${Math.round(b.weight_g * 10).toString(36)}-${f}`;
+  }).join('_');
+  return `WU1.R.${CODE}.${rid}.${items}.${hmac(`R|${CODE}|${rid}|${items}`).slice(0, 32)}`;
+}
+
 // ---------------------------------------------------------------------------
 // Keadaan mesin
 // ---------------------------------------------------------------------------
@@ -95,6 +106,17 @@ const BOTTLES = {
   5: { weight_g: 612, volume_ml: 600, barcode_read: true, barcode: '8990000000600', material: 'PET', metal_detected: false, accepted: false, rejection_code: 'NOT_EMPTY' },
   6: { weight_g: 15, volume_ml: 330, barcode_read: false, barcode: null, material: 'OTHER', metal_detected: true, accepted: false, rejection_code: 'METAL' },
 };
+
+if (process.argv[2] === 'struk') {
+  // Hanya botol yang diterima mesin yang masuk struk; yang ditolak dikembalikan ke pengguna.
+  const keys = process.argv.slice(3).length ? process.argv.slice(3) : ['1', '2', '4'];
+  const accepted = keys.map((k) => BOTTLES[k]).filter((b) => b && b.accepted).slice(0, 20);
+  if (!accepted.length) { console.error('Tidak ada botol diterima. Pakai kunci 1–4.'); process.exit(1); }
+  const text = receiptQr(accepted);
+  console.log(text);
+  if (qrcode) { const q = qrcode(0, 'M'); q.addData(text); q.make(); console.log(q.createASCII(1, 1)); }
+  process.exit(0);
+}
 
 async function sendDeposit(payload) {
   try {

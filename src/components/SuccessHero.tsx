@@ -11,10 +11,10 @@ import { colors, radius, space } from '@/theme';
  * Layar hasil berhasil yang meriah (konfeti, kado, sinar, angka menghitung naik).
  * Dipakai HANYA setelah server mengonfirmasi: ringkasan sesi selesai, hasil klaim, penukaran diajukan.
  */
-export function SuccessHero({ title, lead, points, pointsPrefix = '+', rows, detailTitle = 'Detail Transaksi', primary, onPrimary, onHome, note, visual = 'gift', status }: {
+export function SuccessHero({ title, lead, points, pointsPrefix = '+', rows, detailTitle = 'Detail Transaksi', primary, onPrimary, onHome, note, visual = 'gift', status, children }: {
   title: string; lead?: string; points: number | null; pointsPrefix?: string;
   rows: [string, string][]; detailTitle?: string; status?: { label: string; tone: 'green' | 'gold' };
-  primary: string; onPrimary: () => void; onHome: () => void; note?: string; visual?: 'gift' | 'check';
+  primary: string; onPrimary: () => void; onHome: () => void; note?: string; visual?: 'gift' | 'check'; children?: React.ReactNode;
 }) {
   useEffect(() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); }, []);
   return (
@@ -52,6 +52,7 @@ export function SuccessHero({ title, lead, points, pointsPrefix = '+', rows, det
           </View>
         ) : null}
       </View>
+      {children}
       {note ? <Text style={{ color: colors.textMuted, fontSize: 13, textAlign: 'center', marginTop: space.md }}>{note}</Text> : null}
       <PillButton title={primary} tone="green" trailing={false} onPress={onPrimary} style={{ alignSelf: 'stretch', marginTop: space.xl }} height={56} />
       <Pressable onPress={onHome} accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center', marginTop: space.sm }}>

@@ -12,12 +12,15 @@ import { Button } from '@/components/ui';
 import { currentWindow, parseWasteUpQr, type ParsedQr } from '@shared/qrformat';
 import { callApi } from '@/lib/api';
 import { UI_PREVIEW } from '@/lib/config';
+import { MachineReceiptSim } from '@/components/MachineReceiptSim';
 import { useAuth, firstName } from '@/store/auth';
 import { colors, font, gradients, radius, space } from '@/theme';
 
 /**
  * Scan QR — fitur inti. Prinsip:
- * - QR hanya MENGHUBUNGKAN akun ke mesin (QR sesi) atau MENGAMBIL poin sesi tanpa aplikasi (QR klaim).
+ * - Alur utama: QR STRUK. Setelah selesai memasukkan botol, mesin menampilkan QR berisi daftar botol
+ *   + ID acak + tanda tangan mesin. Aplikasi tidak terhubung ke mesin; server memverifikasi QR dan
+ *   menghitung poin. QR sesi (lama) dan QR klaim tetap didukung.
  *   Memindai QR bukan bukti botol sudah disetor; poin baru masuk setelah mesin mengirim data botol dan server mengonfirmasi.
  * - Setiap state punya penjelasan sebab + langkah berikutnya.
  */
@@ -31,7 +34,7 @@ type Phase =
 
 const ERR: Record<string, { title: string; cause: string; action: string; icon: React.ComponentProps<typeof Ionicons>['name'] }> = {
   INVALID_QR: { icon: 'help-circle', title: 'QR tidak dikenali', cause: 'Kode ini bukan QR mesin WasteUp.', action: 'Arahkan kamera ke QR yang tampil di layar Smart Lid WasteUp.' },
-  WRONG_QR_TYPE: { icon: 'swap-horizontal', title: 'Jenis QR tidak sesuai', cause: 'QR ini bukan untuk langkah yang sedang kamu lakukan.', action: 'Untuk mulai setor, pindai QR sesi di layar mesin. Untuk mengambil poin, pindai QR klaim.' },
+  WRONG_QR_TYPE: { icon: 'swap-horizontal', title: 'Jenis QR tidak sesuai', cause: 'QR ini bukan untuk langkah yang sedang kamu lakukan.', action: 'Pindai QR yang muncul di layar mesin setelah kamu menekan tombol Selesai.' },
   QR_EXPIRED: { icon: 'time', title: 'QR sudah kedaluwarsa', cause: 'QR di layar mesin berganti setiap 30 detik.', action: 'Pindai QR terbaru yang tampil di layar mesin.' },
   QR_USED: { icon: 'lock-closed', title: 'QR sudah dipakai', cause: 'Setiap QR hanya berlaku sekali supaya tidak bisa disalahgunakan.', action: 'Tunggu QR berikutnya muncul di mesin (paling lama 30 detik), lalu pindai lagi.' },
   UNKNOWN_MACHINE: { icon: 'hardware-chip', title: 'Mesin tidak terdaftar', cause: 'Kode mesin pada QR tidak ada di sistem WasteUp.', action: 'Pastikan kamu memindai mesin WasteUp resmi. Hubungi pengelola lokasi bila berulang.' },
@@ -41,6 +44,8 @@ const ERR: Record<string, { title: string; cause: string; action: string; icon: 
   MACHINE_UNAVAILABLE: { icon: 'construct', title: 'Mesin sedang tidak beroperasi', cause: 'Mesin dalam perawatan atau dinonaktifkan pengelola.', action: 'Gunakan mesin lain. Lihat daftar di menu Lokasi mesin.' },
   ACTIVE_SESSION_ELSEWHERE: { icon: 'radio', title: 'Masih ada sesi aktif', cause: 'Akunmu masih tersambung ke mesin lain.', action: 'Buka sesi tersebut dan akhiri dulu, lalu pindai lagi.' },
   CLAIM_EXPIRED: { icon: 'time', title: 'QR klaim kedaluwarsa', cause: 'QR klaim hanya berlaku 2 menit setelah sesi selesai.', action: 'Poin sesi ini tidak bisa diklaim lagi. Lain kali, scan QR sesi sebelum memasukkan botol.' },
+  RECEIPT_USED: { icon: 'copy', title: 'QR struk sudah diklaim', cause: 'Setiap QR struk punya ID acak dan hanya bisa diklaim sekali.', action: 'Cek Point Wallet. Bila poinnya tidak ada di akunmu, hubungi bantuan dengan ID struk di layar mesin.' },
+  TOO_MANY_RECEIPTS: { icon: 'hourglass', title: 'Terlalu banyak struk', cause: 'Akunmu mengklaim lebih dari 30 struk dalam satu jam.', action: 'Tunggu sebentar, lalu coba lagi.' },
   ALREADY_CLAIMED: { icon: 'copy', title: 'Poin sudah diklaim', cause: 'Sesi ini sudah pernah diklaim. Klaim ganda otomatis ditolak.', action: 'Cek Poin saya. Bila poinnya tidak ada di akunmu, hubungi bantuan.' },
   NETWORK: { icon: 'wifi', title: 'Koneksi bermasalah', cause: 'HP tidak bisa menghubungi server WasteUp.', action: 'Periksa koneksi internet, lalu coba lagi. Belum ada yang tercatat.' },
   NOT_CONFIGURED: { icon: 'settings', title: 'Server belum diatur', cause: 'Aplikasi ini belum terhubung ke server WasteUp.', action: 'Gunakan Mode Demo untuk mencoba alurnya.' },
@@ -57,6 +62,7 @@ export default function Scanner() {
   const [perm, requestPerm] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
   const [help, setHelp] = useState(false);
+  const [sim, setSim] = useState(false);
   const [phase, setPhase] = useState<Phase>({ k: 'scan' });
   const lock = useRef(false);
   const profile = useAuth((s) => s.profile);
@@ -80,6 +86,19 @@ export default function Scanner() {
         machineName: d.machine?.name ?? qr.machineCode, machineCode: d.machine?.code ?? qr.machineCode, location: d.machine?.location ?? '',
       });
       setTimeout(() => router.replace({ pathname: '/session/[id]', params: { id: d.session_id } }), 2200);
+    } else if (qr.kind === 'receipt') {
+      const r = await callApi('/app/receipts', { qr: qr.raw });
+      if (!r.ok) return fail(r.code, undefined, qr);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      const d = r.data;
+      router.replace({
+        pathname: '/claim-result',
+        params: {
+          mode: 'receipt', points: String(d.points), bottles: String(d.bottles), rejected: String(d.rejected ?? 0),
+          machine: d.machine?.name ?? qr.machineCode, location: d.machine?.location ?? '', rid: d.receipt_id ?? qr.receiptId,
+          items: JSON.stringify(d.items ?? []), sync: '0',
+        },
+      });
     } else {
       const r = await callApi('/app/claims', { qr: qr.raw });
       if (!r.ok) return fail(r.code, undefined, qr);
@@ -139,7 +158,7 @@ export default function Scanner() {
       <Gradient stops={gradients.screen} vertical style={{ flex: 1 }}>
         <SafeAreaView style={{ flex: 1, alignItems: 'center', paddingHorizontal: space.xl }}>
           <Text style={{ color: colors.text, fontSize: 20, fontWeight: '700', marginTop: space.xl }} accessibilityRole="header">
-            {phase.kind === 'session' ? 'Memverifikasi QR…' : 'Memeriksa QR klaim…'}
+            {phase.kind === 'session' ? 'Memverifikasi QR…' : phase.kind === 'receipt' ? 'Memeriksa QR struk…' : 'Memeriksa QR klaim…'}
           </Text>
           <View style={{ marginTop: space.xxl }}><ProgressRing /></View>
           <Text style={{ color: colors.text, fontSize: 18, fontWeight: '600', textAlign: 'center', marginTop: space.xl }}>Mohon tunggu sebentar…</Text>
@@ -147,7 +166,7 @@ export default function Scanner() {
           <View style={{ alignSelf: 'stretch', marginTop: space.xl, paddingHorizontal: space.lg }} accessibilityLiveRegion="polite">
             {steps.map((s, i) => {
               const done = i < cur; const active = i === cur;
-              const label = s.k === 'verify' ? 'QR terbaca' : s.k === 'server' ? (phase.kind === 'session' ? 'Memverifikasi mesin' : 'Memverifikasi klaim') : 'Menyiapkan sesi';
+              const label = s.k === 'verify' ? 'QR terbaca' : s.k === 'server' ? (phase.kind === 'session' ? 'Memverifikasi mesin' : phase.kind === 'receipt' ? 'Server menghitung poin' : 'Memverifikasi klaim') : 'Menyiapkan sesi';
               return (
                 <View key={s.k} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 9 }}>
                   {done ? (
@@ -210,15 +229,14 @@ export default function Scanner() {
         {phase.k === 'scan' && (
           <View style={{ paddingHorizontal: space.xl, paddingBottom: space.lg, alignItems: 'center' }}>
             <View style={st.tip}>
-              <Text style={{ color: '#fff', textAlign: 'center', fontSize: 14, lineHeight: 20 }}>Pastikan QR terlihat jelas dan tidak buram.{'\n'}QR di mesin berganti setiap 30 detik.</Text>
+              <Text style={{ color: '#fff', textAlign: 'center', fontSize: 14, lineHeight: 20 }}>Masukkan botol, tekan Selesai di mesin,{'\n'}lalu pindai QR struk yang muncul di layar.</Text>
             </View>
             {UI_PREVIEW ? (
               <View style={{ alignSelf: 'stretch', marginTop: space.md, gap: space.sm }}>
                 <Text style={[font.tiny, { textAlign: 'center', color: '#D6E2DB' }]}>Pratinjau tanpa kamera: pilih QR contoh untuk disimulasikan.</Text>
-                <Button title="Simulasikan QR sesi mesin" icon="qr-code-outline"
+                <Button title="Simulasikan setor di mesin" icon="qr-code-outline" onPress={() => setSim(true)} />
+                <Button title="QR sesi (mode lama)" icon="link-outline" variant="secondary"
                   onPress={() => onScan({ data: `WU1.S.WST-SBY-0001.${currentWindow()}.${'0'.repeat(32)}` } as BarcodeScanningResult)} />
-                <Button title="Simulasikan QR klaim" icon="ticket-outline" variant="secondary"
-                  onPress={() => onScan({ data: `WU1.C.WST-SBY-0001.PRVW0001.${Math.floor(Date.now() / 1000) + 120}.${'0'.repeat(32)}` } as BarcodeScanningResult)} />
               </View>
             ) : null}
             <Pressable onPress={() => setHelp(true)} accessibilityRole="button" style={({ pressed }) => [st.helpPill, pressed && { opacity: 0.8 }]}>
@@ -267,6 +285,9 @@ export default function Scanner() {
         )}
       </SafeAreaView>
       {help ? <HelpSheet onClose={() => setHelp(false)} /> : null}
+      {UI_PREVIEW && sim && phase.k === 'scan' ? (
+        <MachineReceiptSim onClose={() => setSim(false)} onScan={(raw) => { setSim(false); onScan({ data: raw } as BarcodeScanningResult); }} />
+      ) : null}
     </View>
   );
 }

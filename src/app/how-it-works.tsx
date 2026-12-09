@@ -11,22 +11,21 @@ const VIEWS: { k: BinView; label: string }[] = [
 ];
 
 const STAGES = [
-  { n: 1, title: 'SIAGA', text: 'Layar mesin menampilkan QR Code dinamis yang berganti setiap 30 detik, dengan instruksi untuk memindai QR.', hl: [1], icon: 'qr-code' as const },
-  { n: 2, title: 'PENGGUNA TERHUBUNG', text: 'Kamu memindai QR lewat aplikasi. Server memeriksa QR dan membuka sesi untuk akunmu. LED berubah biru dan layar mesin menyapamu: "Halo! Silakan masukkan botol."', hl: [1, 2, 10], icon: 'link' as const },
-  { n: 3, title: 'BOTOL MASUK', text: 'Masukkan botol lewat lubang depan Ø110 mm dalam posisi rebah, bagian bawah lebih dulu, barcode menghadap ke atas.', hl: [2, 3], icon: 'enter' as const },
-  { n: 4, title: 'IDENTIFIKASI & PENGUKURAN', text: 'Load cell menimbang botol, 2 sensor jarak (ToF) mengukur diameternya, scanner GM65 membaca barcode produk, dan sensor induktif memeriksa ada logam atau tidak.', hl: [4, 5, 6, 7], icon: 'scan' as const },
-  { n: 5, title: 'KEPUTUSAN', text: 'Memenuhi kriteria → DITERIMA. Logam, bahan tidak diterima, masih berisi, atau berat < 5 g → DITOLAK dan botol bisa diambil kembali.', hl: [6, 7], icon: 'git-branch' as const },
-  { n: 6, title: 'PEMBUANGAN', text: 'Saat diterima, servo memiringkan talang sekitar 35° sehingga botol jatuh ke dalam badan tong.', hl: [8], icon: 'arrow-down-circle' as const, tilt: true },
-  { n: 7, title: 'PENGIRIMAN POIN', text: 'Mesin mengirim data botol ke server dengan tanda tangan digital. Server memeriksa ulang dan menghitung poin, lalu saldo di aplikasi bertambah dalam hitungan detik.', hl: [10], icon: 'cloud-upload' as const },
-  { n: 8, title: 'SELESAI', text: 'Sesi berakhir saat kamu menekan Akhiri, tombol di mesin, 60 detik tanpa botol, atau setelah 50 botol. Aplikasi menampilkan ringkasan penyetoran.', hl: [11], icon: 'flag' as const },
+  { n: 1, title: 'SIAGA', text: 'Layar mesin menampilkan "Tekan Mulai lalu masukkan botol". Mesin tidak perlu terhubung ke aplikasimu.', hl: [1, 11], icon: 'tv' as const },
+  { n: 2, title: 'BOTOL MASUK', text: 'Tekan tombol Mulai, lalu masukkan botol lewat lubang depan Ø110 mm dalam posisi rebah, bagian bawah lebih dulu, barcode menghadap ke atas.', hl: [2, 3, 11], icon: 'enter' as const },
+  { n: 3, title: 'IDENTIFIKASI & PENGUKURAN', text: 'Load cell menimbang botol, 2 sensor jarak (ToF) mengukur diameternya, scanner GM65 membaca barcode produk, dan sensor induktif memeriksa ada logam atau tidak.', hl: [4, 5, 6, 7], icon: 'scan' as const },
+  { n: 4, title: 'KEPUTUSAN', text: 'Memenuhi kriteria → DITERIMA. Logam, bahan tidak diterima, masih berisi, atau berat < 5 g → DITOLAK dan botol bisa diambil kembali.', hl: [6, 7], icon: 'git-branch' as const },
+  { n: 5, title: 'PEMBUANGAN', text: 'Saat diterima, servo memiringkan talang sekitar 35° sehingga botol jatuh ke dalam badan tong.', hl: [8], icon: 'arrow-down-circle' as const, tilt: true },
+  { n: 6, title: 'QR STRUK', text: 'Tekan Selesai (atau maksimal 20 botol). Layar menampilkan daftar botol dan QR struk dengan ID acak yang ditandatangani mesin. QR tampil 2 menit.', hl: [1, 10, 11], icon: 'qr-code' as const },
+  { n: 7, title: 'SCAN & POIN', text: 'Pindai QR struk dengan aplikasi. Server memeriksa tanda tangan mesin, menghitung poin dari data botol, lalu saldomu bertambah. Satu QR hanya bisa diklaim sekali.', hl: [10], icon: 'wallet' as const },
 ];
 
 const QUICK = [
-  { t: 'Buka aplikasi & scan QR', d: 'QR di layar mesin berganti setiap 30 detik.' },
-  { t: 'Masukkan botol', d: 'Lewat lubang depan Ø110 mm, posisi rebah, satu per satu.' },
+  { t: 'Tekan Mulai & masukkan botol', d: 'Lewat lubang depan Ø110 mm, posisi rebah, satu per satu. Tidak perlu scan dulu.' },
   { t: 'Mesin memeriksa', d: 'Sensor menolak logam, load cell menimbang, barcode dan sensor jarak mengukur ukuran.' },
-  { t: 'Botol diterima', d: 'Talang miring 35° dan botol jatuh ke dalam tong. Botol yang ditolak bisa diambil kembali.' },
-  { t: 'Poin masuk ke akunmu', d: 'Server menghitung poin, saldo di aplikasi bertambah.' },
+  { t: 'Tekan Selesai', d: 'Layar mesin menampilkan daftar botol dan QR struk dengan ID acak.' },
+  { t: 'Scan QR struk', d: 'Pakai tombol Scan di aplikasi. QR hanya bisa diklaim sekali.' },
+  { t: 'Poin masuk ke akunmu', d: 'Server memeriksa QR, menghitung poin dari data botol, saldo bertambah.' },
 ];
 
 const RULES = [
@@ -48,7 +47,7 @@ export default function HowItWorks() {
       <Text style={[font.body, { lineHeight: 22 }]}>
         <Text style={{ fontWeight: '800' }}>WasteUp Smart Lid v2</Text> adalah tutup pintar yang dipasang pada badan tong 42 liter. Badan tong tidak diubah; tutup ini memeriksa, menimbang, dan mencatat setiap botol plastik lalu mengirim datanya ke server untuk dihitung menjadi poin.
       </Text>
-      <Banner tone="info" icon="bulb" text="QR di layar mesin menghubungkan akunmu ke mesin. Barcode pada botol dibaca scanner di dalam mesin. Keduanya berbeda." />
+      <Banner tone="info" icon="bulb" text="QR struk di layar mesin berisi botol yang kamu setor dan dipindai dengan aplikasi. Barcode pada botol dibaca scanner di dalam mesin. Keduanya berbeda." />
 
       <SectionTitle title="Setor botol dalam 5 langkah" />
       <Card style={{ paddingVertical: space.sm }}>
@@ -130,12 +129,12 @@ export default function HowItWorks() {
       <SectionTitle title="Diagram alur" />
       <Card>
         {[
-          ['phone-portrait', 'APK WasteUp', 'Masuk ke akun'],
-          ['qr-code', 'Scan QR mesin', 'Server membuka sesi untuk akunmu'],
-          ['hardware-chip', 'Mesin siap menerima', 'Layar mesin menyapamu'],
+          ['hardware-chip', 'Tekan Mulai di mesin', 'Tidak perlu scan dulu'],
           ['scan', 'Pemeriksaan botol', 'Berat · diameter · barcode · logam'],
-          ['git-branch', 'DITERIMA / DITOLAK', 'Ditolak = 0 poin'],
-          ['server', 'Server WasteUp', 'Memeriksa data & menghitung poin'],
+          ['git-branch', 'DITERIMA / DITOLAK', 'Yang ditolak dikembalikan'],
+          ['qr-code', 'QR struk di layar', 'Daftar botol + ID acak + tanda tangan mesin'],
+          ['phone-portrait', 'Scan dengan APK WasteUp', 'Sekali pakai'],
+          ['server', 'Server WasteUp', 'Memeriksa QR & menghitung poin'],
           ['wallet', 'Poin masuk ke akunmu', 'Tampil otomatis tanpa refresh'],
         ].map(([icon, t, d], i, arr) => (
           <View key={t} style={{ alignItems: 'center' }}>

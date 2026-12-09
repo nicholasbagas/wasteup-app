@@ -102,6 +102,7 @@ Server **menghitung ulang** dan bisa menolak walau mesin menerima (mis. berat je
 | `POST /app/sessions` | `{ "qr": "WU1.S...." }` | `{ ok, session_id, resumed, machine{id,code,name,location}, user_name }` |
 | `POST /app/sessions/end` | `{ "session_id" }` | `{ ok, session }` |
 | `POST /app/claims` | `{ "qr": "WU1.C...." }` | `{ ok, points, bottles, awaiting_sync, machine }` |
+| `POST /app/receipts` | `{ "qr": "WU1.R...." }` (QR struk, lihat `FIRMWARE.md`) | `{ ok, receipt_id, points, bottles, rejected, items[], machine }` · gagal: `INVALID_QR`, `RECEIPT_USED` (409), `TOO_MANY_RECEIPTS` (429), `UNKNOWN_MACHINE` |
 
 Kode gagal: `INVALID_QR`, `WRONG_QR_TYPE`, `QR_EXPIRED`, `QR_USED`, `UNKNOWN_MACHINE`, `MACHINE_OFFLINE`, `MACHINE_FULL`, `MACHINE_BUSY`, `MACHINE_UNAVAILABLE`, `ACTIVE_SESSION_ELSEWHERE`, `CLAIM_EXPIRED`, `ALREADY_CLAIMED`.
 

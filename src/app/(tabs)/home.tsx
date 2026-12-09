@@ -163,7 +163,7 @@ export default function Home() {
 
       {/* Aksi utama */}
       <PillButton title="Scan QR untuk Setor" icon="scan-outline" onPress={() => router.push('/scanner')}
-        accessibilityLabel="Scan QR mesin untuk mulai setor botol" style={{ marginTop: space.lg }} height={64} />
+        accessibilityLabel="Scan QR struk dari layar mesin" style={{ marginTop: space.lg }} height={64} />
 
       {/* Statistik */}
       <Card style={{ marginTop: space.lg, paddingHorizontal: space.md }}>
@@ -192,7 +192,7 @@ export default function Home() {
             onPress={() => router.push({ pathname: '/transaction/[id]', params: { id: d.id } })}
           />
         )) : (
-          <Empty icon="leaf-outline" title="Belum ada setoran" text="Scan QR di layar mesin, lalu masukkan botol plastik pertamamu." />
+          <Empty icon="leaf-outline" title="Belum ada setoran" text="Setor botol di mesin, tekan Selesai, lalu scan QR struk yang muncul." />
         )}
       </Card>
 

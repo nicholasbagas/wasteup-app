@@ -7,8 +7,9 @@ import { font, space } from '@/theme';
 const FAQ = [
   ['Botol apa saja yang diterima?', 'Hanya botol plastik PET dan HDPE yang kosong. Kaleng dan benda logam ditolak sensor induktif. Berat di bawah 5 gram juga ditolak.'],
   ['Bagaimana poin dihitung?', 'Poin = (berat gram × 1 + volume ml ÷ 100 × 2) × faktor barcode × pengali kampanye. Barcode terbaca = 1, tidak terbaca = 0,5. Dibulatkan, minimal 1 dan maksimal 120 per botol. Perhitungan final selalu dilakukan server.'],
-  ['QR saya ditolak "kedaluwarsa"?', 'QR di layar mesin berganti setiap 30 detik. Pindai QR terbaru yang sedang tampil.'],
-  ['Apa beda QR sesi dan QR klaim?', 'QR sesi (di layar saat mesin siaga) menghubungkan akunmu sebelum menyetor. QR klaim muncul setelah sesi tanpa aplikasi selesai, berlaku 2 menit dan hanya bisa diklaim sekali.'],
+  ['Bagaimana cara setor?', 'Tekan Mulai di mesin, masukkan botol, lalu tekan Selesai. Layar mesin menampilkan QR struk berisi botolmu. Pindai QR itu dengan tombol Scan di aplikasi. Kamu tidak perlu menghubungkan HP ke mesin.'],
+  ['Kenapa QR struk selalu berbeda?', 'Setiap struk punya ID acak dan tanda tangan khusus dari mesin itu. Server hanya menerima QR yang tanda tangannya cocok, dan setiap ID hanya bisa diklaim sekali, jadi QR tidak bisa dipalsukan atau dipakai dua kali.'],
+  ['QR struk ditolak "sudah diklaim"?', 'QR itu sudah dipindai sebelumnya (oleh kamu atau orang lain). Pindai segera setelah muncul. Bila poinnya tidak ada di akunmu, hubungi bantuan dengan ID struk yang tampil di layar mesin.'],
   ['Poin belum masuk?', 'Bila koneksi mesin atau HP terputus, status menjadi "Menunggu sinkronisasi". Poin baru masuk setelah server menerima dan memverifikasi data dari mesin. Kirim ulang dari mesin tidak akan menggandakan poin.'],
   ['Kapan sesi berakhir?', 'Otomatis setelah 60 detik tanpa botol, saat menekan Akhiri sesi, atau setelah 50 botol.'],
   ['Apakah poin bisa ditukar?', 'Belum. Penukaran ke saldo e-wallet dan voucher sedang disiapkan. Saat dibuka, setiap penukaran meminta konfirmasimu dan poin tidak pernah diubah menjadi uang secara otomatis.'],

@@ -7,6 +7,7 @@
  *    POST /app/sessions        { qr }          → hubungkan akun ke mesin (QR sesi)
  *    POST /app/sessions/end    { session_id }  → akhiri sesi sendiri
  *    POST /app/claims          { qr }          → klaim sesi tanpa aplikasi (QR klaim)
+ *    POST /app/receipts        { qr }          → klaim QR struk dari layar mesin (mesin boleh offline)
  *  Mesin (X-Machine-Code, X-Timestamp, X-Signature = HMAC-SHA256)
  *    GET  /device/session                      → ada sesi pengguna untuk dijalankan?
  *    POST /device/deposits     { ...botol }    → hasil pemeriksaan satu botol
@@ -17,7 +18,7 @@
  *    POST /admin/machines/rotate-secret    → ganti secret mesin
  */
 import { evaluateDeposit, type Material, type ProductInfo } from '../_shared/points.ts';
-import { parseWasteUpQr, sessionSigMessage, claimSigMessage, currentWindow, CLAIM_TTL_SECONDS } from '../_shared/qrformat.ts';
+import { parseWasteUpQr, sessionSigMessage, claimSigMessage, receiptSigMessage, currentWindow, CLAIM_TTL_SECONDS } from '../_shared/qrformat.ts';
 import { canonicalRequest, hmacSha256Hex, randomSecretHex, safeEqualHex, sha256Hex } from '../_shared/crypto.ts';
 
 export type Rpc = (fn: string, args: Record<string, unknown>) => Promise<any>;
@@ -47,7 +48,7 @@ const CODE_STATUS: Record<string, number> = {
   UNKNOWN_MACHINE: 404, QR_EXPIRED: 410, QR_USED: 409, ACTIVE_SESSION_ELSEWHERE: 409,
   MACHINE_FULL: 409, MACHINE_UNAVAILABLE: 409, MACHINE_OFFLINE: 503, MACHINE_BUSY: 409,
   CLAIM_EXPIRED: 410, ALREADY_CLAIMED: 409, NOT_FOUND: 404, UNKNOWN_SESSION: 404,
-  SESSION_EXPIRED: 409, SESSION_CLOSED: 409,
+  SESSION_EXPIRED: 409, SESSION_CLOSED: 409, RECEIPT_USED: 409, TOO_MANY_RECEIPTS: 429,
 };
 const fromRpc = (r: any) => (r?.ok ? json(200, r) : json(CODE_STATUS[r?.code] ?? 400, r));
 
@@ -93,6 +94,7 @@ async function handleUser(req: Request, route: string, deps: Deps, now: () => nu
       return fromRpc(await deps.rpc('api_app_end_session', { p_user: userId, p_session_id: body.session_id }));
     }
     case '/app/claims': return claim(userId, body, deps, now);
+    case '/app/receipts': return receipt(userId, body, deps);
     case '/admin/machines':
     case '/admin/machines/rotate-secret': {
       const isAdmin = await deps.rpc('api_is_admin', { p_user: userId });
@@ -119,6 +121,40 @@ async function createSession(userId: string, body: any, deps: Deps, now: () => n
   if (!safeEqualHex(expected, qr.sig)) return fail(400, 'INVALID_QR', 'Tanda tangan QR tidak sah.');
   return fromRpc(await deps.rpc('api_create_app_session', {
     p_user: userId, p_machine_code: qr.machineCode, p_window: qr.window, p_now_window: currentWindow(now()),
+  }));
+}
+
+/**
+ * QR struk: mesin mencetak daftar botol yang diterima + ID acak + HMAC dengan secret mesin.
+ * Server memverifikasi tanda tangan, MENGHITUNG POIN SENDIRI dari data botol (points.ts),
+ * lalu mencatat & mengkreditkan secara atomik. receipt_id hanya bisa dipakai sekali per mesin.
+ */
+async function receipt(userId: string, body: any, deps: Deps): Promise<Response> {
+  const qr = parseWasteUpQr(String(body.qr ?? ''));
+  if (!qr) return fail(400, 'INVALID_QR', 'Ini bukan QR WasteUp.');
+  if (qr.kind !== 'receipt') return fail(400, 'WRONG_QR_TYPE', 'Ini bukan QR struk setoran.');
+  const m = await machineSecret(deps, qr.machineCode);
+  if (!m) return fail(404, 'UNKNOWN_MACHINE', 'Mesin tidak terdaftar.');
+  const expected = (await hmacSha256Hex(m.secret_hex, receiptSigMessage(qr.machineCode, qr.receiptId, qr.itemsRaw))).slice(0, 32);
+  if (!safeEqualHex(expected, qr.sig)) return fail(400, 'INVALID_QR', 'Tanda tangan QR struk tidak sah.');
+  const ctx = await deps.rpc('api_deposit_context', {
+    p_machine_id: m.machine_id, p_local_id: `${qr.receiptId}-0`, p_session_id: null, p_device_session_id: null, p_barcode: null,
+  });
+  const multiplier = ctx?.campaign ? Number(ctx.campaign.multiplier) : 1;
+  const items = qr.items.map((b, i) => {
+    const ev = evaluateDeposit({
+      weight_g: b.weight_g, volume_ml: b.volume_ml, barcode_read: b.barcode_read, material: b.material,
+      metal_detected: false, device_accepted: true, device_rejection_code: null, product: null, campaign_multiplier: multiplier,
+    });
+    // Barcode tidak ikut di QR (terlalu panjang): mesin sudah mencocokkannya, jadi bendera
+    // "produk belum terdaftar" tidak berlaku di sini. Bendera berat berlebih tetap dipakai.
+    const unknownBarcode = ev.flag_reason?.startsWith('Barcode terbaca') ?? false;
+    return { idx: i + 1, weight_g: b.weight_g, barcode_read: b.barcode_read, ...ev,
+      flagged: unknownBarcode ? false : ev.flagged, flag_reason: unknownBarcode ? null : ev.flag_reason };
+  });
+  return fromRpc(await deps.rpc('api_claim_receipt', {
+    p_user: userId, p_machine_id: m.machine_id, p_receipt_id: qr.receiptId, p_token_hash: await sha256Hex(qr.raw),
+    p_items: items, p_campaign_id: ctx?.campaign?.id ?? null,
   }));
 }
 

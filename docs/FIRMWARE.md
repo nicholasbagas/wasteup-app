@@ -32,3 +32,30 @@ String hmacHex(const uint8_t* key, size_t keyLen, const String& msg) {
 }
 ```
 Acuan perilaku yang benar ada di `tools/device-sim.mjs` (sudah diuji terhadap server).
+
+## Mode utama: QR struk (mesin tidak terhubung ke aplikasi)
+
+Sejak 9 Des 2026 alur utama aplikasi adalah **QR struk**. Pengguna tidak memindai apa pun sebelum menyetor, dan mesin tidak perlu internet saat menerima botol. Pin tetap sama seperti baris 1 di atas.
+
+1. Siaga: LCD "Tekan Mulai lalu masukkan botol".
+2. Tombol (GPIO15) ditekan → mesin menerima botol seperti biasa (timbang, ToF, GM65, induktif, servo). Botol yang ditolak dikembalikan dan **tidak** masuk struk.
+3. Tombol ditekan lagi, 60 dtk tanpa botol, atau sudah 20 botol diterima → buat struk dan tampilkan QR 2 menit, lalu kembali siaga. Botol ke-21 dst. masuk struk berikutnya.
+
+Isi QR (teks, mode byte, ECC M):
+```
+WU1.R.<kode_mesin>.<receipt_id>.<items>.<sig>
+receipt_id = 10 karakter acak [0-9a-z], dibuat per struk dengan esp_random()
+             (ambil byte acak, buang nilai ≥ 252 supaya tidak bias, lalu % 36)
+items      = botol diterima dipisah "_", maks 20, tiap botol <ml>-<dg>-<f>
+             ml = volume ml basis 36 (50–5000), dg = berat ×10 dibulatkan, basis 36
+             f  = A PET+barcode · B PET+ToF · C HDPE+barcode · D HDPE+ToF
+sig        = 32 hex pertama HMAC-SHA256(secret_mesin, "R|<kode>|<receipt_id>|<items>")
+```
+Contoh: 600 ml 16,4 g barcode → `go-4k-A`; 330 ml 14 g tanpa barcode → `96-3w-B`.
+
+- Poin **tidak** dimasukkan ke QR. Server menghitung ulang dari data botol (rumus `points.ts`). LCD boleh menampilkan perkiraan poin dengan tanda "±".
+- Server menolak QR yang tanda tangannya salah, ID yang sudah pernah diklaim di mesin itu, dan lebih dari 30 struk per akun per jam.
+- QR struk tidak punya masa berlaku karena mesin offline belum tentu punya jam yang benar. Karena itu QR hanya ditampilkan 2 menit dan sebaiknya segera dipindai pemiliknya.
+- Untuk menguji tanpa ESP32: `node tools/device-sim.mjs struk 1 2 4` mencetak QR struk yang ditandatangani secret mesin.
+
+Format QR sesi dan QR klaim di atas tetap didukung server untuk mesin yang online.

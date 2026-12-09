@@ -9,7 +9,7 @@ import postgres from 'npm:postgres@3';
 import { assert, assertEquals } from 'jsr:@std/assert@1';
 import { handle, type Deps } from '../functions/api/handler.ts';
 import { canonicalRequest, hmacSha256Hex, sha256Hex } from '../functions/_shared/crypto.ts';
-import { currentWindow, sessionSigMessage, claimSigMessage } from '../functions/_shared/qrformat.ts';
+import { currentWindow, sessionSigMessage, claimSigMessage, receiptSigMessage, encodeReceiptItems, type ReceiptItem } from '../functions/_shared/qrformat.ts';
 
 const sql = postgres(Deno.env.get('PGURL') ?? 'postgres://postgres@localhost:54329/wu', { onnotice: () => {} });
 const BASE = 'http://localhost/functions/v1/api';
@@ -56,6 +56,11 @@ async function claimQr(code: string, secret: string, dsid: string, expires: numb
   return `WU1.C.${code}.${dsid}.${expires}.${(await hmacSha256Hex(secret, claimSigMessage(code, dsid, expires))).slice(0, 32)}`;
 }
 
+async function receiptQr(code: string, secret: string, rid: string, items: ReceiptItem[]) {
+  const it = encodeReceiptItems(items);
+  return `WU1.R.${code}.${rid}.${it}.${(await hmacSha256Hex(secret, receiptSigMessage(code, rid, it))).slice(0, 32)}`;
+}
+
 async function newUser(name: string): Promise<string> {
   const [u] = await sql`insert into auth.users (email, raw_user_meta_data)
     values (${name.toLowerCase() + '@contoh.id'}, ${sql.json({ full_name: name, username: name.toLowerCase() })}) returning id`;
@@ -70,7 +75,7 @@ const bottle = (o: Record<string, unknown>) => ({
 });
 
 Deno.test({ name: 'alur lengkap WasteUp (QR → sesi → botol → poin → klaim → admin)', sanitizeOps: false, sanitizeResources: false }, async (t) => {
-  await sql`truncate public.admin_audit_log, public.claims, public.point_ledger, public.qr_session_tokens, public.campaigns,
+  await sql`truncate public.admin_audit_log, public.receipts, public.claims, public.point_ledger, public.qr_session_tokens, public.campaigns,
     public.machine_secrets, public.products, auth.users cascade`;
   await sql`alter table public.deposits disable trigger deposits_protect`;
   await sql`delete from public.deposits`; await sql`delete from public.sessions`; await sql`delete from public.machines`;
@@ -239,6 +244,39 @@ Deno.test({ name: 'alur lengkap WasteUp (QR → sesi → botol → poin → klai
     const fake = await claimQr(M, 'cd'.repeat(32), 'ANON0003', exp);
     assertEquals((await app(budi, '/app/claims', { qr: fake })).body.code, 'INVALID_QR');
     await device(M, SECRET, 'POST', '/device/session/end', { device_session_id: 'ANON0001', reason: 'button' });
+  });
+
+  await t.step('QR struk: mesin offline, poin dihitung server, sekali pakai, palsu ditolak', async () => {
+    const before = (await wallet(budi)).balance;
+    const items: ReceiptItem[] = [
+      { volume_ml: 600, weight_g: 16.4, material: 'PET', barcode_read: true },   // 28
+      { volume_ml: 600, weight_g: 16.4, material: 'PET', barcode_read: false },  // 14
+      { volume_ml: 1500, weight_g: 35, material: 'PET', barcode_read: true },    // 65
+      { volume_ml: 600, weight_g: 612, material: 'PET', barcode_read: true },    // masih berisi → 0
+    ];
+    const qr = await receiptQr(M2, SECRET2, 'a1b2c3d4e5', items);
+    assertEquals((await app(budi, '/app/claims', { qr })).body.code, 'WRONG_QR_TYPE');
+    const r = await app(budi, '/app/receipts', { qr });
+    assertEquals(r.status, 200, JSON.stringify(r.body));
+    assertEquals(r.body.points, 28 + 14 + 65); assertEquals(r.body.bottles, 3); assertEquals(r.body.rejected, 1);
+    assertEquals(r.body.items[3].rejection_reason, 'Botol masih berisi');
+    assertEquals((await wallet(budi)).balance, before + 107);
+    // dipakai ulang (orang yang sama / orang lain) → ditolak
+    assertEquals((await app(budi, '/app/receipts', { qr })).body.code, 'RECEIPT_USED');
+    assertEquals((await app(nicholas, '/app/receipts', { qr })).body.code, 'RECEIPT_USED');
+    // isi diubah (berat dinaikkan) tanpa secret → tanda tangan tidak cocok
+    const forged = qr.replace(encodeReceiptItems(items), encodeReceiptItems([{ ...items[0], weight_g: 29.9 }, ...items.slice(1)]));
+    assertEquals((await app(budi, '/app/receipts', { qr: forged })).body.code, 'INVALID_QR');
+    // secret mesin lain
+    const wrong = await receiptQr(M2, SECRET, 'zzzzzzzzz1', items.slice(0, 1));
+    assertEquals((await app(budi, '/app/receipts', { qr: wrong })).body.code, 'INVALID_QR');
+    // ID acak sama di mesin LAIN tetap sah (unik per mesin)
+    const other = await app(nicholas, '/app/receipts', { qr: await receiptQr(M, SECRET, 'a1b2c3d4e5', items.slice(1, 2)) });
+    assertEquals(other.body.points, 14);
+    const rec = await sql`select count(*)::int as n, sum(points)::int as p from public.receipts`;
+    assertEquals(rec[0].n, 2); assertEquals(rec[0].p, 121);
+    const flagged = await sql`select count(*)::int as n from public.deposits d join public.sessions s on s.id = d.session_id where s.end_reason = 'receipt' and d.flagged`;
+    assertEquals(flagged[0].n, 0);
   });
 
   await t.step('kapasitas: penuh ≥ 95 %, normal lagi < 90 %', async () => {

@@ -3,6 +3,7 @@
  * (src/lib/preview/data.ts); tidak ada jaringan, tidak ada server, semua hilang saat halaman dimuat ulang.
  * Hanya mendukung bagian API yang dipakai layar-layar aplikasi.
  */
+import { parseWasteUpQr } from '@shared/qrformat';
 import * as D from './data';
 
 type Row = Record<string, any>;
@@ -221,6 +222,8 @@ function runLiveScript(s: any) {
   }, 5000);
 }
 
+const usedReceipts = new Set<string>();
+
 export async function previewApi(path: string, body: any): Promise<{ ok: boolean; status: number; code?: string; message?: string; data?: any }> {
   await new Promise((r) => setTimeout(r, 700));
   if (path === '/app/sessions') {
@@ -236,6 +239,28 @@ export async function previewApi(path: string, body: any): Promise<{ ok: boolean
     const s = D.sessions.find((x) => x.id === body?.session_id);
     if (s) { s.session_status = 'ended'; s.ended_at = new Date().toISOString(); s.end_reason = 'user'; emit('sessions'); }
     return { ok: true, status: 200, data: { ended: true } };
+  }
+  if (path === '/app/receipts') {
+    const qr = parseWasteUpQr(String(body?.qr ?? ''));
+    if (!qr) return { ok: false, status: 400, code: 'INVALID_QR', message: 'Ini bukan QR WasteUp.' };
+    if (qr.kind !== 'receipt') return { ok: false, status: 400, code: 'WRONG_QR_TYPE', message: 'Ini bukan QR struk setoran.' };
+    const key = `${qr.machineCode}|${qr.receiptId}`;
+    if (usedReceipts.has(key)) return { ok: false, status: 409, code: 'RECEIPT_USED', message: 'QR struk ini sudah pernah diklaim.' };
+    usedReceipts.add(key);
+    const m = D.machines.find((x) => x.machine_code === qr.machineCode) ?? D.machines[0];
+    const s = D.newSession(m.id, 0, 'ended', 'anonymous');
+    s.user_id = D.PREVIEW_USER_ID; s.end_reason = 'receipt';
+    const now = new Date().toISOString();
+    const items = qr.items.map((b) => {
+      const d = D.addDeposit(s, { weight_g: b.weight_g, volume_ml: b.volume_ml, barcode_read: b.barcode_read, material: b.material }, now);
+      return { volume_ml: d.volume_ml, weight_g: d.weight_g, material: d.material, barcode_read: d.barcode_read, accepted: d.accepted, points: d.points, rejection_reason: d.rejection_reason };
+    });
+    emit('deposits'); emit('sessions'); emit('point_ledger');
+    emit('wallets', D.wallets.find((w) => w.user_id === D.PREVIEW_USER_ID));
+    return { ok: true, status: 200, data: {
+      receipt_id: qr.receiptId, session_id: s.id, points: s.total_points, bottles: s.total_bottles, rejected: s.total_rejected, items,
+      machine: { code: m.machine_code, name: m.machine_name, location: m.location },
+    } };
   }
   if (path === '/app/claims') {
     const m = D.machines[0];
