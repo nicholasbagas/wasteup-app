@@ -11,8 +11,9 @@ type Handler = { table: string; cb: (payload: any) => void };
 const tables: Record<string, Row[]> = {
   profiles: D.profiles, wallets: D.wallets, machines: D.machines, machine_map: D.machines, sessions: D.sessions,
   deposits: D.deposits, point_ledger: D.ledger, campaigns: D.campaigns, products: D.products, admin_audit_log: D.audit,
+  rewards: D.rewards, redemptions: D.redemptions,
 };
-const userScoped = new Set(['wallets', 'sessions', 'deposits', 'point_ledger']);
+const userScoped = new Set(['wallets', 'sessions', 'deposits', 'point_ledger', 'redemptions']);
 
 // ---------- realtime tiruan ----------
 const channels = new Set<{ handlers: Handler[] }>();
@@ -114,6 +115,51 @@ async function rpc(name: string, args: any = {}) {
       D.audit.push({ id: D.uid('aud'), admin_id: D.PREVIEW_USER_ID, action: 'adjust_points', target_table: 'wallets', target_user: w.user_id, points_change: args.p_delta, reason: args.p_reason, created_at: at });
       if (w.user_id === D.PREVIEW_USER_ID) emit('wallets', w);
       return { data: { balance_after: w.balance }, error: null };
+    }
+    case 'redeem_reward': {
+      // Aturan sama dengan public.redeem_reward di server (validasi, antrean maks. 3, potong poin lewat ledger).
+      const r = D.rewards.find((x) => x.id === args.p_reward_id);
+      if (!r || !r.active_status) return { data: { ok: false, code: 'REWARD_UNAVAILABLE', message: 'Hadiah ini sedang tidak tersedia.' }, error: null };
+      let t = String(args.p_target ?? '').trim();
+      if (r.target_kind === 'phone') {
+        t = t.replace(/[\s-]/g, '').replace(/^\+62/, '0').replace(/^62/, '0');
+        if (!/^08[0-9]{8,11}$/.test(t)) return { data: { ok: false, code: 'INVALID_TARGET', message: 'Nomor HP tidak valid. Contoh: 081234567890.' }, error: null };
+      } else {
+        t = t.toLowerCase();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t)) return { data: { ok: false, code: 'INVALID_TARGET', message: 'Email tidak valid.' }, error: null };
+      }
+      if (D.redemptions.filter((x) => x.user_id === D.PREVIEW_USER_ID && x.status === 'processing').length >= 3)
+        return { data: { ok: false, code: 'TOO_MANY_PENDING', message: 'Masih ada 3 penukaran yang sedang diproses. Tunggu sampai selesai.' }, error: null };
+      const w = D.wallets.find((x) => x.user_id === D.PREVIEW_USER_ID)!;
+      if (w.balance < r.cost_points) return { data: { ok: false, code: 'INSUFFICIENT_POINTS', message: 'Poin kamu belum cukup.', balance: w.balance, needed: r.cost_points }, error: null };
+      const id = D.uid('rdm');
+      D.redemptions.push({
+        id, user_id: D.PREVIEW_USER_ID, reward_id: r.id, points: r.cost_points, target: t, status: 'processing', voucher_code: null, admin_note: null,
+        processed_at: null, created_at: new Date().toISOString(),
+        reward_snapshot: { category: r.category, provider: r.provider, title: r.title, nominal_rp: r.nominal_rp, cost_points: r.cost_points, brand_color: r.brand_color, target_kind: r.target_kind },
+      });
+      const after = D.ledgerApply(D.PREVIEW_USER_ID, 'redeem', id, -r.cost_points, `Penukaran: ${r.title}`);
+      emit('wallets', w); emit('redemptions');
+      return { data: { ok: true, redemption_id: id, status: 'processing', points: r.cost_points, balance_after: after }, error: null };
+    }
+    case 'admin_complete_redemption': {
+      const x = D.redemptions.find((y) => y.id === args.p_id);
+      if (!x) return { data: { ok: false, code: 'NOT_FOUND', message: 'Penukaran tidak ditemukan.' }, error: null };
+      if (x.status !== 'processing') return { data: { ok: false, code: 'ALREADY_PROCESSED', message: 'Penukaran ini sudah diproses.' }, error: null };
+      Object.assign(x, { status: 'completed', voucher_code: args.p_code?.trim() || null, admin_note: args.p_note?.trim() || null, processed_at: new Date().toISOString() });
+      emit('redemptions');
+      return { data: { ok: true }, error: null };
+    }
+    case 'admin_reject_redemption': {
+      const x = D.redemptions.find((y) => y.id === args.p_id);
+      if (String(args.p_reason ?? '').trim().length < 10) return { data: { ok: false, code: 'REASON_REQUIRED', message: 'Alasan wajib diisi (minimal 10 karakter).' }, error: null };
+      if (!x) return { data: { ok: false, code: 'NOT_FOUND', message: 'Penukaran tidak ditemukan.' }, error: null };
+      if (x.status !== 'processing') return { data: { ok: false, code: 'ALREADY_PROCESSED', message: 'Penukaran ini sudah diproses.' }, error: null };
+      Object.assign(x, { status: 'rejected', admin_note: args.p_reason.trim(), processed_at: new Date().toISOString() });
+      const after = D.ledgerApply(x.user_id, 'redeem_refund', x.id, x.points, `Pengembalian poin: ${args.p_reason.trim()}`);
+      const w = D.wallets.find((y) => y.user_id === x.user_id)!; w.total_earned -= x.points; w.total_spent = Math.max(0, w.total_spent - x.points);
+      emit('wallets', w); emit('redemptions');
+      return { data: { ok: true, balance_after: after }, error: null };
     }
     default: return { data: null, error: { message: `Fungsi ${name} tidak tersedia di pratinjau` } };
   }

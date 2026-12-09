@@ -3,7 +3,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { SuccessHero } from '@/components/SuccessHero';
 import { Banner, Screen } from '@/components/ui';
-import { fmtInt } from '@/lib/format';
+import { fmtDateTime, fmtInt } from '@/lib/format';
 import { space } from '@/theme';
 
 /** Hasil klaim QR (sudah diverifikasi server sebelum layar ini dibuka). */
@@ -16,11 +16,17 @@ export default function ClaimResult() {
       <View style={{ paddingTop: space.lg }}>
         <SuccessHero
           title={pending ? 'Klaim Tertaut' : 'Klaim Berhasil!'}
+          lead={pending ? undefined : 'Kamu mendapatkan'}
           points={pending ? null : pts}
-          detailTitle={`${fmtInt(Number(p.bottles))} Botol Diterima`}
-          detailText={p.machine ? `Mesin ${p.machine}` : 'Mesin WasteUp'}
+          visual={pending ? 'check' : 'gift'}
+          rows={[
+            ['Tanggal', fmtDateTime(new Date().toISOString())],
+            ['Mesin', p.machine || 'Mesin WasteUp'],
+            ['Jumlah', `${fmtInt(Number(p.bottles))} botol`],
+          ]}
+          status={pending ? { label: 'Menunggu data mesin', tone: 'gold' } : { label: 'Berhasil', tone: 'green' }}
           note={pending ? undefined : 'Poin sudah masuk ke saldomu. QR klaim ini tidak bisa dipakai lagi.'}
-          primary="Lihat Detail Poin"
+          primary="Lihat Point Wallet"
           onPrimary={() => router.replace('/points')}
           onHome={() => router.replace('/home')}
         />

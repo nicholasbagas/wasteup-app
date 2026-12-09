@@ -63,6 +63,9 @@ export default function RootLayout() {
           <Stack.Screen name="claim-result" />
           <Stack.Screen name="transaction/[id]" />
           <Stack.Screen name="points" />
+          <Stack.Screen name="redeem/[provider]" />
+          <Stack.Screen name="redemption/[id]" />
+          <Stack.Screen name="redemptions" />
           <Stack.Screen name="machines" />
           <Stack.Screen name="machine/[id]" />
           <Stack.Screen name="notifications" />

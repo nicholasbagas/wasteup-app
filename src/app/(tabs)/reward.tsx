@@ -1,106 +1,120 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import React from 'react';
-import { View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import React, { useCallback, useMemo, useState } from 'react';
+import { Pressable, View, useWindowDimensions, Platform } from 'react-native';
 import { Text } from '@/components/AppText';
-import Svg, { Circle, Defs, LinearGradient as SvgLinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { GoldCoin } from '@/components/Brand';
-import { Button, Card, Screen, SectionTitle } from '@/components/ui';
+import { Gradient, ProviderTile, Segmented } from '@/components/Brand';
+import { RedemptionRow } from '@/components/RedemptionRow';
+import { Floating, GiftBox, Sparkles } from '@/components/Celebrate';
+import { Card, Empty, Screen, SectionTitle, Skeleton } from '@/components/ui';
 import { fmtInt } from '@/lib/format';
+import { supabase } from '@/lib/supabase';
+import type { Redemption, Reward, RewardCategory } from '@/lib/types';
 import { useWallet } from '@/store/wallet';
-import { colors, font, radius, space } from '@/theme';
+import { colors, font, gradients, radius, space } from '@/theme';
 
 /**
- * Reward: jujur soal status. Penukaran poin BELUM aktif (company profile Des 2026: "Tukar poin ke e-wallet — RENCANA"),
- * jadi halaman ini tidak menampilkan katalog hadiah atau tombol tukar yang tidak berfungsi.
+ * Reward — langkah 1–2 alur penukaran: buka Reward → pilih E-Wallet / Voucher → pilih penyedia.
+ * Katalog dibaca dari server (tabel rewards, diatur admin). Poin dipotong di server saat konfirmasi.
  */
-const HOW = [
-  { icon: 'scan-outline' as const, title: 'Dari mana poin didapat', text: 'Dari setiap botol plastik PET/HDPE yang diterima Smart Lid WasteUp setelah kamu scan QR di mesin.' },
-  { icon: 'calculator-outline' as const, title: 'Berapa poin per botol', text: 'Dihitung server dari berat dan volume botol: 1 sampai 120 poin per botol. Botol ditolak = 0 poin.' },
-  { icon: 'time-outline' as const, title: 'Kapan poin masuk', text: 'Beberapa detik setelah mesin mengirim data dan server mengonfirmasi. Sebelum itu poin belum dihitung sebagai saldo.' },
-  { icon: 'receipt-outline' as const, title: 'Cara memeriksanya', text: 'Setiap perubahan saldo tercatat di Poin saya, lengkap dengan bukti transaksi per botol.' },
-];
-
-export default function Reward() {
+export default function RewardTab() {
   const wallet = useWallet((s) => s.wallet);
+  const version = useWallet((s) => s.version);
+  const [cat, setCat] = useState<RewardCategory>('ewallet');
+  const [list, setList] = useState<Reward[] | null>(null);
+  const [hist, setHist] = useState<Redemption[] | null>(null);
+  const { width: winW } = useWindowDimensions();
+  const W = Platform.OS === 'web' ? Math.min(winW, 440) : winW;
+  const tileW = (W - space.lg * 2 - space.md) / 2;
+
+  const load = useCallback(async () => {
+    const [{ data: r }, { data: h }] = await Promise.all([
+      supabase.from('rewards').select('*').eq('active_status', true).order('sort_order').order('nominal_rp'),
+      supabase.from('redemptions').select('*').order('created_at', { ascending: false }).limit(3),
+    ]);
+    setList((r as Reward[]) ?? []);
+    setHist((h as Redemption[]) ?? []);
+  }, []);
+  useFocusEffect(useCallback(() => { load(); }, [load, version]));
+
+  // Satu kotak per penyedia, dengan harga poin termurah ("Mulai dari").
+  const providers = useMemo(() => {
+    const m = new Map<string, { provider: string; color: string; image: string | null; min: number; count: number; sort: number }>();
+    for (const r of list ?? []) {
+      if (r.category !== cat) continue;
+      const p = m.get(r.provider);
+      if (!p) m.set(r.provider, { provider: r.provider, color: r.brand_color, image: r.image_url, min: r.cost_points, count: 1, sort: r.sort_order });
+      else { p.min = Math.min(p.min, r.cost_points); p.count += 1; }
+    }
+    return [...m.values()].sort((a, b) => a.sort - b.sort || a.provider.localeCompare(b.provider));
+  }, [list, cat]);
+
   return (
-    <Screen>
-      <Text style={[font.h2, { textAlign: 'center', marginBottom: space.sm }]} accessibilityRole="header">Reward</Text>
+    <Screen onRefresh={load}>
+      <Text style={[font.h2, { textAlign: 'center', marginBottom: space.lg }]} accessibilityRole="header">Reward</Text>
 
-      <View style={{ alignItems: 'center' }}>
-        <GiftArt />
-        <Text style={{ color: colors.text, fontSize: 17, textAlign: 'center', lineHeight: 25, marginTop: space.md, paddingHorizontal: space.lg }}>
-          Nantinya poinmu bisa ditukar dengan berbagai hadiah menarik!
-        </Text>
-        <View style={{ alignSelf: 'stretch', marginTop: space.xl, minHeight: 54, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.borderHi, backgroundColor: colors.cardHi, alignItems: 'center', justifyContent: 'center', flexDirection: 'row' }}
-          accessibilityRole="button" accessibilityState={{ disabled: true }} accessibilityLabel="Segera hadir, penukaran belum tersedia">
-          <Ionicons name="hourglass-outline" size={18} color={colors.textMuted} />
-          <Text style={{ color: colors.text, fontWeight: '700', fontSize: 16, marginLeft: 8 }}>Segera Hadir</Text>
+      {/* Banner emas dengan kado melayang */}
+      <Gradient stops={gradients.gold} style={{ borderRadius: radius.xl }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: space.lg, minHeight: 140 }}>
+          <View style={{ flex: 1, paddingVertical: space.lg }}>
+            <Text style={{ color: colors.onGold, fontSize: 19, fontWeight: '800', lineHeight: 25 }}>Tukar Poinmu{'\n'}jadi hadiah menarik!</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', marginTop: space.md, backgroundColor: 'rgba(30,22,4,0.12)', borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6 }}>
+              <Ionicons name="star" size={14} color={colors.onGold} />
+              <Text style={{ color: colors.onGold, fontWeight: '700', marginLeft: 6 }}>{wallet ? `${fmtInt(wallet.balance)} Poin` : '…'}</Text>
+            </View>
+          </View>
+          <View style={{ width: 140, height: 140, alignItems: 'center', justifyContent: 'center' }}>
+            <Sparkles size={140} />
+            <Floating><GiftBox size={112} /></Floating>
+          </View>
         </View>
-        <Text style={[font.tiny, { textAlign: 'center', marginTop: space.sm }]}>Fitur penukaran poin saat ini masih dalam pengembangan.</Text>
+      </Gradient>
+
+      <View style={{ marginTop: space.lg }}>
+        <Segmented items={[{ k: 'ewallet', label: 'E-Wallet' }, { k: 'voucher', label: 'Voucher Belanja' }]} value={cat} onChange={setCat} />
       </View>
+      <Text style={[font.small, { marginTop: space.md }]}>
+        {cat === 'ewallet' ? 'Pilih e-wallet tujuan saldo.' : 'Pilih toko online atau minimarket untuk kode voucher.'}
+      </Text>
 
-      <Card style={{ marginTop: space.xl, flexDirection: 'row', alignItems: 'center' }} onPress={() => router.push('/points')}>
-        <GoldCoin size={46} icon="star" />
-        <View style={{ marginLeft: space.md, flex: 1 }}>
-          <Text style={font.small}>Poin yang sudah terkumpul</Text>
-          <Text style={{ fontSize: 24, fontWeight: '800', color: colors.text }}>{wallet ? fmtInt(wallet.balance) : '–'} <Text style={{ fontSize: 15, fontWeight: '600', color: colors.textMuted }}>Poin</Text></Text>
-        </View>
-        <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
-      </Card>
-      <View style={{ marginTop: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, flexDirection: 'row' }}>
+      {/* Grid penyedia */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md, marginTop: space.md }}>
+        {list === null ? [0, 1, 2, 3].map((i) => <Skeleton key={i} width={tileW} height={170} radius={16} />) : providers.map((p) => {
+          const enough = (wallet?.balance ?? 0) >= p.min;
+          return (
+            <Pressable key={p.provider} accessibilityRole="button" accessibilityLabel={`${p.provider}, mulai dari ${fmtInt(p.min)} poin`}
+              onPress={() => router.push({ pathname: '/redeem/[provider]', params: { provider: p.provider, category: cat } })}
+              style={({ pressed }) => [{ width: tileW, backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 8 }, pressed && { transform: [{ scale: 0.97 }], borderColor: colors.gold }]}>
+              <ProviderTile provider={p.provider} color={p.color} imageUrl={p.image} />
+              <View style={{ paddingHorizontal: 4, paddingTop: 8, paddingBottom: 4 }}>
+                <Text style={{ color: colors.textMuted, fontSize: 12 }}>{p.provider} · {p.count} nominal</Text>
+                <Text style={{ color: colors.text, fontWeight: '700', fontSize: 14, marginTop: 2 }}>Mulai dari</Text>
+                <Text style={{ color: enough ? colors.gold : colors.textMuted, fontWeight: '800', fontSize: 15 }}>{fmtInt(p.min)} Poin</Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+      {list && providers.length === 0 ? <Empty icon="gift-outline" title="Belum ada hadiah" text="Katalog hadiah kategori ini belum dibuka." /> : null}
+
+      <View style={{ flexDirection: 'row', marginTop: space.lg, padding: space.md, borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}>
         <Ionicons name="shield-checkmark-outline" size={18} color={colors.secondary} style={{ marginTop: 1 }} />
-        <Text style={[font.small, { flex: 1, marginLeft: 8 }]}>Poinmu tetap aman dan tercatat. Saat penukaran dibuka, setiap penukaran meminta konfirmasimu, dan poin tidak pernah diubah menjadi uang secara otomatis.</Text>
+        <Text style={[font.small, { flex: 1, marginLeft: 8 }]}>Penukaran diproses tim WasteUp setelah kamu konfirmasi. Kalau gagal diproses, poinmu dikembalikan penuh.</Text>
       </View>
 
-      <SectionTitle title="Memahami poin" />
-      <Card style={{ paddingVertical: space.sm }}>
-        {HOW.map((h, i) => (
-          <View key={h.title} style={{ flexDirection: 'row', paddingVertical: space.md, borderBottomWidth: i < HOW.length - 1 ? 1 : 0, borderBottomColor: colors.border }}>
-            <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name={h.icon} size={18} color={colors.secondary} />
-            </View>
-            <View style={{ flex: 1, marginLeft: space.md }}>
-              <Text style={[font.body, { fontWeight: '700' }]}>{h.title}</Text>
-              <Text style={font.small}>{h.text}</Text>
-            </View>
-          </View>
-        ))}
+      <SectionTitle title="Riwayat Penukaran" action={hist && hist.length ? 'Lihat Semua' : undefined} onAction={() => router.push('/redemptions')} />
+      <Card style={{ paddingVertical: 4 }}>
+        {hist === null ? <Skeleton height={48} style={{ marginVertical: 10 }} /> : hist.length === 0 ? (
+          <Text style={[font.small, { paddingVertical: space.md, textAlign: 'center' }]}>Belum ada penukaran.</Text>
+        ) : hist.map((h, i) => <RedemptionRow key={h.id} r={h} last={i === hist.length - 1} />)}
       </Card>
-      <Card style={{ marginTop: space.md }}>
-        <Text style={{ color: colors.gold, fontWeight: '700' }}>Contoh perhitungan</Text>
-        {[['Botol 600 ml, 16,4 g, barcode terbaca', '28'], ['Botol 600 ml, barcode tidak terbaca', '14'], ['Botol 1,5 L, 35 g, barcode terbaca', '65'], ['Botol masih berisi', '0']].map(([a, b], i, arr) => (
-          <View key={a} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: i < arr.length - 1 ? 1 : 0, borderBottomColor: colors.border, gap: 12 }}>
-            <Text style={[font.small, { flex: 1 }]}>{a}</Text><Text style={{ fontWeight: '800', color: b === '0' ? colors.textMuted : colors.secondary }}>{b} Poin</Text>
-          </View>
-        ))}
-        <Text style={[font.tiny, { marginTop: 8 }]}>Saat ada kampanye, poin bisa dikali pengali kampanye. Rumus lengkap ada di Point Wallet.</Text>
+
+      <Card style={{ marginTop: space.md, flexDirection: 'row', alignItems: 'center' }} onPress={() => router.push({ pathname: '/points', params: { tab: 'about' } })}>
+        <Ionicons name="help-circle-outline" size={22} color={colors.secondary} />
+        <Text style={[font.body, { flex: 1, marginLeft: space.md, fontWeight: '600' }]}>Bagaimana poin dihitung?</Text>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
       </Card>
-      <Button title="Cara kerja Smart Lid" variant="ghost" icon="information-circle-outline" onPress={() => router.push('/how-it-works')} style={{ marginTop: space.md }} />
     </Screen>
   );
 }
 
-/** Ilustrasi kado hijau berpita emas + konfeti (dekoratif). */
-function GiftArt() {
-  return (
-    <View style={{ width: 240, height: 190 }} importantForAccessibility="no-hide-descendants">
-      <Svg width={240} height={190} viewBox="0 0 240 190">
-        <Defs>
-          <SvgLinearGradient id="gBox" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#3CC877" /><Stop offset="1" stopColor="#13703F" /></SvgLinearGradient>
-          <SvgLinearGradient id="gLid" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#4ED487" /><Stop offset="1" stopColor="#1E8E4E" /></SvgLinearGradient>
-          <SvgLinearGradient id="gRib" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#F5CC5C" /><Stop offset="1" stopColor="#C9962A" /></SvgLinearGradient>
-        </Defs>
-        {[[30, 40, 20, '#E8B43A'], [205, 30, -30, '#E8B43A'], [20, 120, 50, '#2FB866'], [215, 110, -45, '#2FB866'], [60, 15, -20, '#5FD394'], [180, 160, 30, '#E8B43A'], [45, 165, 10, '#E8B43A']].map(([x, y, r, c], i) => (
-          <Rect key={i} x={x as number} y={y as number} width="10" height="4" rx="1" fill={c as string} transform={`rotate(${r} ${x} ${y})`} />
-        ))}
-        <Rect x="62" y="88" width="116" height="90" rx="6" fill="url(#gBox)" />
-        <Rect x="54" y="66" width="132" height="30" rx="6" fill="url(#gLid)" />
-        <Rect x="111" y="66" width="18" height="112" fill="url(#gRib)" />
-        <Path d="M120 66 C 95 30, 62 40, 80 62 C 88 70, 110 68, 120 66 Z" fill="url(#gRib)" />
-        <Path d="M120 66 C 145 30, 178 40, 160 62 C 152 70, 130 68, 120 66 Z" fill="url(#gRib)" />
-        <Circle cx="120" cy="64" r="8" fill="#F5CC5C" />
-      </Svg>
-    </View>
-  );
-}

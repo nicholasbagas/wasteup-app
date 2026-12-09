@@ -1,49 +1,59 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useRef } from 'react';
-import { Animated, Pressable, View } from 'react-native';
-import Svg, { Rect } from 'react-native-svg';
+import * as Haptics from 'expo-haptics';
+import React, { useEffect } from 'react';
+import { Pressable, View } from 'react-native';
 import { Text } from '@/components/AppText';
-import { Bottle, PillButton } from '@/components/Brand';
+import { PillButton } from '@/components/Brand';
+import { CheckBadge, Confetti, CountUp, Floating, GiftBox, GlowPulse, PopIn, Rays, Sparkles } from '@/components/Celebrate';
 import { colors, radius, space } from '@/theme';
 
-/** Konfeti statis (dekoratif). Posisi tetap supaya tidak berubah tiap render. */
-const BITS: [number, number, number, string][] = [
-  [30, 40, 20, '#2FB866'], [70, 18, -30, '#E8B43A'], [120, 50, 45, '#2FB866'], [250, 20, 15, '#E8B43A'], [300, 48, -20, '#2FB866'],
-  [330, 90, 60, '#E8B43A'], [20, 120, -45, '#E8B43A'], [60, 170, 30, '#2FB866'], [310, 160, -10, '#2FB866'], [280, 120, 40, '#E8B43A'],
-  [95, 110, 70, '#5FD394'], [200, 8, -60, '#5FD394'],
-];
-
 /**
- * Layar hasil berhasil (seperti mockup "Setoran Berhasil!").
- * Dipakai HANYA setelah server mengonfirmasi poin (ringkasan sesi selesai, hasil klaim).
+ * Layar hasil berhasil yang meriah (konfeti, kado, sinar, angka menghitung naik).
+ * Dipakai HANYA setelah server mengonfirmasi: ringkasan sesi selesai, hasil klaim, penukaran diajukan.
  */
-export function SuccessHero({ title, points, detailTitle, detailText, primary, onPrimary, onHome, note }: {
-  title: string; points: number | null; detailTitle: string; detailText: string;
-  primary: string; onPrimary: () => void; onHome: () => void; note?: string;
+export function SuccessHero({ title, lead, points, pointsPrefix = '+', rows, detailTitle = 'Detail Transaksi', primary, onPrimary, onHome, note, visual = 'gift', status }: {
+  title: string; lead?: string; points: number | null; pointsPrefix?: string;
+  rows: [string, string][]; detailTitle?: string; status?: { label: string; tone: 'green' | 'gold' };
+  primary: string; onPrimary: () => void; onHome: () => void; note?: string; visual?: 'gift' | 'check';
 }) {
-  const pop = useRef(new Animated.Value(0)).current;
-  useEffect(() => { Animated.spring(pop, { toValue: 1, friction: 5, useNativeDriver: true }).start(); }, []);
+  useEffect(() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); }, []);
   return (
     <View style={{ alignItems: 'center' }}>
-      <View style={{ width: '100%', height: 200, alignItems: 'center', justifyContent: 'center' }}>
-        <Svg width="100%" height="200" viewBox="0 0 360 200" style={{ position: 'absolute' }} importantForAccessibility="no-hide-descendants">
-          {BITS.map(([x, y, r, c], i) => <Rect key={i} x={x} y={y} width="9" height="4" rx="1" fill={c} transform={`rotate(${r} ${x} ${y})`} />)}
-        </Svg>
-        <Animated.View style={{ transform: [{ scale: pop }], width: 104, height: 104, borderRadius: 52, backgroundColor: colors.primaryDark, alignItems: 'center', justifyContent: 'center', borderWidth: 6, borderColor: 'rgba(47,184,102,0.35)' }}>
-          <Ionicons name="checkmark" size={62} color={colors.white} />
-        </Animated.View>
+      <Confetti count={46} bursts={2} />
+      <View style={{ width: '100%', height: 230, alignItems: 'center', justifyContent: 'center' }}>
+        <Rays size={300} />
+        <GlowPulse size={visual === 'gift' ? 170 : 130} color={visual === 'gift' ? colors.gold : colors.primary} />
+        <Sparkles size={230} />
+        <PopIn>
+          {visual === 'gift' ? <Floating><GiftBox size={170} /></Floating> : <CheckBadge size={110} />}
+        </PopIn>
       </View>
-      <Text style={{ color: colors.text, fontSize: 26, fontWeight: '800', textAlign: 'center' }} accessibilityRole="header">{title}</Text>
-      {points != null ? <Text style={{ color: colors.gold, fontSize: 40, fontWeight: '800', marginTop: 4 }}>+{points} Poin</Text> : null}
-      <View style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg, marginTop: space.xl }}>
-        <View style={{ width: 52, alignItems: 'center' }}><Bottle height={56} /></View>
-        <View style={{ marginLeft: space.md, flex: 1 }}>
-          <Text style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{detailTitle}</Text>
-          <Text style={{ color: colors.textMuted, fontSize: 14, marginTop: 2 }}>{detailText}</Text>
-        </View>
+      <PopIn delay={150}>
+        <Text style={{ color: colors.text, fontSize: 27, fontWeight: '800', textAlign: 'center' }} accessibilityRole="header">{title}</Text>
+      </PopIn>
+      {lead ? <Text style={{ color: colors.textMuted, fontSize: 15, marginTop: 6 }}>{lead}</Text> : null}
+      {points != null ? (
+        <CountUp to={points} prefix={pointsPrefix} suffix=" Poin" style={{ color: colors.gold, fontSize: 42, fontWeight: '800', marginTop: 2 }} />
+      ) : null}
+
+      <View style={{ alignSelf: 'stretch', backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg, marginTop: space.xl }}>
+        <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700', marginBottom: space.sm }}>{detailTitle}</Text>
+        {rows.map(([k, v]) => (
+          <View key={k} style={{ flexDirection: 'row', paddingVertical: 6, gap: space.md }}>
+            <Text style={{ color: colors.textMuted, fontSize: 14, width: 110 }}>{k}</Text>
+            <Text style={{ color: colors.text, fontSize: 14, fontWeight: '600', flex: 1 }}>{v}</Text>
+          </View>
+        ))}
+        {status ? (
+          <View style={{ flexDirection: 'row', paddingVertical: 6, gap: space.md, alignItems: 'center' }}>
+            <Text style={{ color: colors.textMuted, fontSize: 14, width: 110 }}>Status</Text>
+            <Ionicons name={status.tone === 'green' ? 'checkmark-circle' : 'time'} size={18} color={status.tone === 'green' ? colors.primary : colors.gold} />
+            <Text style={{ color: status.tone === 'green' ? colors.secondary : colors.goldLight, fontSize: 14, fontWeight: '700', marginLeft: -6 }}>{status.label}</Text>
+          </View>
+        ) : null}
       </View>
       {note ? <Text style={{ color: colors.textMuted, fontSize: 13, textAlign: 'center', marginTop: space.md }}>{note}</Text> : null}
-      <PillButton title={primary} tone="gold" trailing={false} onPress={onPrimary} style={{ alignSelf: 'stretch', marginTop: space.xl }} height={56} />
+      <PillButton title={primary} tone="green" trailing={false} onPress={onPrimary} style={{ alignSelf: 'stretch', marginTop: space.xl }} height={56} />
       <Pressable onPress={onHome} accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center', marginTop: space.sm }}>
         <Text style={{ color: colors.gold, fontWeight: '600', textDecorationLine: 'underline' }}>Kembali ke Beranda</Text>
       </Pressable>

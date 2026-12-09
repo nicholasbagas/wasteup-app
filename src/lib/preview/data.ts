@@ -118,3 +118,57 @@ export const LIVE_SCRIPT: BottleSpec[] = [
   { weight_g: 15, volume_ml: 330, barcode_read: false, material: 'OTHER', metal: true },
   { weight_g: 35, volume_ml: 1500, barcode_read: true, product: 'prod-3' },
 ];
+
+// ---------- Katalog & penukaran poin (contoh, sama dengan supabase/seed.sql) ----------
+type RW = [string, string, number, string];
+const EW: RW[] = [['DANA', '#118EEA', 1, 'phone'], ['GoPay', '#00AED6', 2, 'phone'], ['OVO', '#4C3494', 3, 'phone'], ['ShopeePay', '#EE4D2D', 4, 'phone'], ['LinkAja', '#E82529', 5, 'phone']];
+const VC: RW[] = [['Shopee', '#EE4D2D', 1, 'email'], ['Tokopedia', '#42B549', 2, 'email'], ['Lazada', '#1A1AA6', 3, 'email'], ['Alfamart', '#D7141A', 4, 'email'], ['Indomaret', '#0061AA', 5, 'email']];
+const NOMINAL: Record<string, number[]> = {
+  DANA: [10000, 25000, 50000], GoPay: [10000, 25000, 50000], OVO: [10000, 25000], ShopeePay: [10000, 25000], LinkAja: [10000],
+  Shopee: [25000, 50000], Tokopedia: [25000, 50000], Lazada: [50000, 100000], Alfamart: [25000], Indomaret: [25000],
+};
+export const rewards: any[] = [];
+for (const [cat, list] of [['ewallet', EW], ['voucher', VC]] as const) {
+  for (const [provider, color, sort, kind] of list) {
+    for (const n of NOMINAL[provider]) {
+      rewards.push({
+        id: uid('rwd'), category: cat, provider, title: `${cat === 'ewallet' ? 'Saldo' : 'Voucher'} ${provider} Rp${n.toLocaleString('id-ID')}`,
+        nominal_rp: n, cost_points: n, target_kind: kind, brand_color: color, image_url: null, stock: null, active_status: true, sort_order: sort,
+        description: cat === 'ewallet' ? `Saldo dikirim ke akun ${provider} dengan nomor HP yang kamu masukkan.` : 'Kode voucher dikirim ke email kamu.',
+        created_at: ago(60 * 24 * 10),
+      });
+    }
+  }
+}
+export const redemptions: any[] = [];
+
+/** Menambah/mengurangi saldo contoh lewat ledger (sama seperti _ledger_apply di server). */
+export function ledgerApply(userId: string, type: string, ref: string, delta: number, note: string, at = new Date().toISOString()) {
+  const w = wallets.find((x) => x.user_id === userId)!;
+  if (w.balance + delta < 0) throw new Error('saldo tidak boleh negatif');
+  w.balance += delta;
+  if (delta > 0) w.total_earned += delta; else w.total_spent -= delta;
+  w.updated_at = at;
+  ledger.push({ id: uid('led'), user_id: userId, transaction_type: type, reference_id: ref, points_change: delta, balance_after: w.balance, note, created_at: at });
+  return w.balance;
+}
+
+// Saldo contoh agar alur penukaran bisa dicoba di pratinjau, plus satu penukaran yang sudah selesai.
+(() => {
+  ledgerApply(PREVIEW_USER_ID, 'admin_adjustment', uid('adj'), 60000, 'Saldo contoh untuk mencoba penukaran (pratinjau)', ago(60 * 24 * 2.5));
+  const r = rewards.find((x) => x.provider === 'GoPay' && x.nominal_rp === 10000);
+  const id = uid('rdm');
+  redemptions.push({
+    id, user_id: PREVIEW_USER_ID, reward_id: r.id, points: r.cost_points, target: '081234567890', status: 'completed',
+    voucher_code: null, admin_note: 'Saldo sudah dikirim (contoh)', processed_at: ago(60 * 24 * 1.8), created_at: ago(60 * 24 * 2),
+    reward_snapshot: { category: r.category, provider: r.provider, title: r.title, nominal_rp: r.nominal_rp, cost_points: r.cost_points, brand_color: r.brand_color, target_kind: r.target_kind },
+  });
+  ledgerApply(PREVIEW_USER_ID, 'redeem', id, -r.cost_points, `Penukaran: ${r.title}`, ago(60 * 24 * 2));
+})();
+
+// Data contoh dibuat tidak berurutan waktu: hitung ulang "saldo setelah" per baris ledger secara kronologis.
+(() => {
+  let bal = 0;
+  ledger.filter((l) => l.user_id === PREVIEW_USER_ID).sort((a, b) => (a.created_at < b.created_at ? -1 : 1))
+    .forEach((l) => { bal += l.points_change; l.balance_after = bal; });
+})();

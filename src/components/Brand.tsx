@@ -4,14 +4,15 @@
  */
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Text } from '@/components/AppText';
 import { colors, gradients, radius } from '@/theme';
 import type { IconName } from '@/components/ui';
 
 let gid = 0;
-function useGradId(prefix: string) {
+/** Id unik per komponen untuk gradien SVG (di web, id ganda antar layar membuat gradien hilang). */
+export function useGradId(prefix: string) {
   const ref = React.useRef<string | null>(null);
   if (!ref.current) ref.current = `${prefix}${++gid}`;
   return ref.current;
@@ -228,4 +229,33 @@ export function ScaleIcon({ size = 28, color = colors.secondary }: { size?: numb
       <Path d="M16 19 L18.5 16" stroke={color} strokeWidth="1.6" strokeLinecap="round" />
     </Svg>
   );
+}
+
+/**
+ * Kotak penyedia (DANA, GoPay, Shopee, ...). Memakai warna khas + nama penyedia sebagai teks,
+ * BUKAN logo resmi (logo merek butuh izin pemiliknya). Bila admin mengisi image_url, gambar itu yang dipakai.
+ */
+export function ProviderTile({ provider, color, imageUrl, size = 'md', nominal }: { provider: string; color: string; imageUrl?: string | null; size?: 'sm' | 'md' | 'lg'; nominal?: string }) {
+  const dim = { sm: { h: 48, w: 56, fs: Math.min(13, 80 / Math.max(provider.length, 1)), r: 12 }, md: { h: 104, w: '100%' as const, fs: 20, r: 16 }, lg: { h: 130, w: '100%' as const, fs: 28, r: 20 } }[size];
+  return (
+    <View style={{ width: dim.w, height: dim.h, borderRadius: dim.r, overflow: 'hidden' }} accessibilityLabel={provider}>
+      <Gradient stops={[color, shade(color, -0.28)]} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 6 }}>
+        <View pointerEvents="none" style={{ position: 'absolute', right: -18, top: -18, width: 70, height: 70, borderRadius: 35, backgroundColor: 'rgba(255,255,255,0.12)' }} />
+        {imageUrl ? (
+          <Image source={{ uri: imageUrl }} resizeMode="contain" style={{ width: '80%', height: '70%' }} />
+        ) : (
+          <Text style={{ color: '#fff', fontSize: dim.fs, fontWeight: '800', letterSpacing: size === 'sm' ? 0 : 0.3 }} numberOfLines={1} adjustsFontSizeToFit>{provider}</Text>
+        )}
+        {nominal && size !== 'sm' ? <Text style={{ color: '#fff', opacity: 0.9, fontSize: 13, fontWeight: '700', marginTop: 2 }}>{nominal}</Text> : null}
+      </Gradient>
+    </View>
+  );
+}
+
+/** Menggelapkan (negatif) / menerangkan (positif) warna hex. */
+export function shade(hex: string, amt: number) {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (c: number) => Math.max(0, Math.min(255, Math.round(amt < 0 ? c * (1 + amt) : c + (255 - c) * amt)));
+  const r = f(n >> 16), g = f((n >> 8) & 255), b = f(n & 255);
+  return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
 }

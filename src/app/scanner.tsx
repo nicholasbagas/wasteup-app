@@ -7,7 +7,7 @@ import { ActivityIndicator, Animated, Easing, Linking, Pressable, ScrollView, St
 import Svg, { Circle, Defs, LinearGradient as SvgLinearGradient, Stop } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '@/components/AppText';
-import { Gradient, LeafGlow } from '@/components/Brand';
+import { Gradient, LeafGlow, useGradId } from '@/components/Brand';
 import { Button } from '@/components/ui';
 import { currentWindow, parseWasteUpQr, type ParsedQr } from '@shared/qrformat';
 import { callApi } from '@/lib/api';
@@ -281,6 +281,7 @@ function ProgressRing({ size = 170 }: { size?: number }) {
   }, []);
   const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
   const r = size / 2 - 8; const c = 2 * Math.PI * r;
+  const gid_ring = useGradId('ring');
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="Sedang memproses">
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
@@ -289,11 +290,11 @@ function ProgressRing({ size = 170 }: { size?: number }) {
       <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ rotate }] }]}>
         <Svg width={size} height={size}>
           <Defs>
-            <SvgLinearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+            <SvgLinearGradient id={gid_ring} x1="0" y1="0" x2="1" y2="1">
               <Stop offset="0" stopColor={colors.primary} /><Stop offset="1" stopColor={colors.gold} />
             </SvgLinearGradient>
           </Defs>
-          <Circle cx={size / 2} cy={size / 2} r={r} stroke="url(#ring)" strokeWidth={9} fill="none" strokeLinecap="round"
+          <Circle cx={size / 2} cy={size / 2} r={r} stroke={`url(#${gid_ring})`} strokeWidth={9} fill="none" strokeLinecap="round"
             strokeDasharray={`${c * 0.7} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
         </Svg>
       </Animated.View>

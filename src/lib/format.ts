@@ -50,7 +50,23 @@ export const LEDGER_LABEL: Record<string, string> = {
   claim: 'Klaim sesi tanpa aplikasi',
   admin_adjustment: 'Penyesuaian admin',
   redeem: 'Penukaran poin',
+  redeem_refund: 'Pengembalian poin',
 };
+
+const rp = new Intl.NumberFormat('id-ID');
+export const fmtRp = (n: number | null | undefined) => `Rp${rp.format(Math.round(Number(n ?? 0)))}`;
+
+export const REDEEM_STATUS: Record<string, { label: string; tone: 'gold' | 'green' | 'red' }> = {
+  processing: { label: 'Diproses', tone: 'gold' },
+  completed: { label: 'Selesai', tone: 'green' },
+  rejected: { label: 'Ditolak', tone: 'red' },
+};
+
+/** Menyamarkan tujuan (nomor HP / email) di layar: 0812****7890, al***@mail.com. */
+export function maskTarget(t: string): string {
+  if (t.includes('@')) { const [u, d] = t.split('@'); return `${u.slice(0, 2)}***@${d}`; }
+  return t.length > 8 ? `${t.slice(0, 4)}****${t.slice(-4)}` : t;
+}
 
 export function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
   const R = 6371;

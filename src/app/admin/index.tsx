@@ -11,6 +11,8 @@ import { colors, font, space } from '@/theme';
 const LINKS = [
   { href: '/admin/machines', icon: 'hardware-chip', label: 'Mesin RVM', desc: 'Daftarkan mesin, status, kapasitas, secret HMAC' },
   { href: '/admin/deposits', icon: 'alert-circle', label: 'Transaksi & yang bermasalah', desc: 'Setoran ditandai, ditolak, semua transaksi' },
+  { href: '/admin/redemptions', icon: 'gift', label: 'Penukaran poin', desc: 'Proses penukaran e-wallet & voucher (selesai / tolak)' },
+  { href: '/admin/rewards', icon: 'pricetags', label: 'Katalog hadiah', desc: 'Aktifkan hadiah, harga poin, stok' },
   { href: '/admin/users', icon: 'people', label: 'Pengguna & poin', desc: 'Daftar pengguna, penyesuaian poin beralasan' },
   { href: '/admin/campaigns', icon: 'megaphone', label: 'Kampanye', desc: 'Pengali poin tanpa ubah firmware' },
   { href: '/admin/products', icon: 'barcode', label: 'Produk barcode', desc: 'Barcode, volume, berat kosong' },

@@ -5,7 +5,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Path, Stop } from 'react-native-svg';
 import { Text } from '@/components/AppText';
-import { Bottle, Gradient, GoldCoin, LeafGlow, OutlineChip, PillButton, ScaleIcon } from '@/components/Brand';
+import { Bottle, Gradient, GoldCoin, LeafGlow, OutlineChip, PillButton, ScaleIcon, useGradId } from '@/components/Brand';
 import { DepositRow } from '@/components/DepositRow';
 import { LogoMark } from '@/components/Logo';
 import { Banner, Card, Empty, Screen, SectionTitle, Skeleton, SkeletonList } from '@/components/ui';
@@ -76,6 +76,7 @@ export default function Home() {
 
   const live = lastSession && ['pending', 'active'].includes(lastSession.session_status) && lastSession.origin === 'app' ? lastSession : null;
   const name = firstName(profile);
+  const gid_homeSwoosh = useGradId('sw');
 
   return (
     <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await Promise.all([load(), useWallet.getState().load()]); setRefreshing(false); }}>
@@ -131,11 +132,11 @@ export default function Home() {
       <Gradient stops={gradients.card} style={{ borderRadius: radius.xl, borderWidth: 1, borderColor: colors.borderHi }}>
         <Svg pointerEvents="none" width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
           <Defs>
-            <SvgLinearGradient id="homeSwoosh" x1="0" y1="0" x2="1" y2="0">
+            <SvgLinearGradient id={gid_homeSwoosh} x1="0" y1="0" x2="1" y2="0">
               <Stop offset="0" stopColor={colors.goldDark} stopOpacity="0.2" /><Stop offset="1" stopColor={colors.goldLight} stopOpacity="0.95" />
             </SvgLinearGradient>
           </Defs>
-          <Path d="M58 0 C 70 30, 86 4, 100 24 L 100 0 Z" fill="url(#homeSwoosh)" />
+          <Path d="M58 0 C 70 30, 86 4, 100 24 L 100 0 Z" fill={`url(#${gid_homeSwoosh})`} />
           <Path d="M58 0 C 70 30, 86 4, 100 24" stroke={colors.goldLight} strokeWidth="0.6" fill="none" opacity="0.8" />
         </Svg>
         <View style={{ padding: space.lg, paddingVertical: space.xl, flexDirection: 'row', alignItems: 'center' }}>

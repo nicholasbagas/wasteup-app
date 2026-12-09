@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/AppText';
@@ -20,7 +20,8 @@ export default function WalletScreen() {
   const [rows, setRows] = useState<LedgerRow[] | null>(null);
   const [more, setMore] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [tab, setTab] = useState<'history' | 'stats'>('history');
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<'history' | 'stats'>(params.tab === 'about' ? 'stats' : 'history');
 
   const load = useCallback(async (from = 0) => {
     const { data } = await supabase.from('point_ledger').select('*').order('created_at', { ascending: false }).range(from, from + PAGE - 1);
@@ -55,7 +56,7 @@ export default function WalletScreen() {
       </Gradient>
 
       <View style={{ marginTop: space.lg }}>
-        <Segmented items={[{ k: 'history', label: 'Riwayat' }, { k: 'stats', label: 'Statistik' }]} value={tab} onChange={setTab} />
+        <Segmented items={[{ k: 'history', label: 'Riwayat' }, { k: 'stats', label: 'Tentang Poin' }]} value={tab} onChange={setTab} />
       </View>
 
       {tab === 'history' ? (
@@ -69,12 +70,14 @@ export default function WalletScreen() {
                   accessibilityRole="button"
                   onPress={() => router.push(r.transaction_type === 'deposit' || r.transaction_type === 'claim'
                     ? { pathname: '/transaction/[id]', params: { id: r.reference_id } }
-                    : { pathname: '/transaction/[id]', params: { id: r.id, ledger: '1' } })}
+                    : r.transaction_type === 'redeem' || r.transaction_type === 'redeem_refund'
+                      ? { pathname: '/redemption/[id]', params: { id: r.reference_id } }
+                      : { pathname: '/transaction/[id]', params: { id: r.id, ledger: '1' } })}
                   style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: i < rows.length - 1 ? 1 : 0, borderBottomColor: colors.border }, pressed && { opacity: 0.7 }]}
                 >
                   {r.transaction_type === 'deposit' || r.transaction_type === 'claim' ? <BottleBadge size={40} /> : (
                     <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: plus ? colors.mint : colors.dangerBg, alignItems: 'center', justifyContent: 'center' }}>
-                      <Ionicons name={plus ? 'add' : 'remove'} size={20} color={plus ? colors.secondary : colors.danger} />
+                      <Ionicons name={r.transaction_type === 'redeem' ? 'gift' : r.transaction_type === 'redeem_refund' ? 'refresh' : plus ? 'add' : 'remove'} size={20} color={plus ? colors.secondary : colors.danger} />
                     </View>
                   )}
                   <View style={{ flex: 1, marginLeft: space.md }}>
@@ -106,6 +109,18 @@ export default function WalletScreen() {
           <Card style={{ marginTop: space.sm, padding: space.md }}>
             <Text style={[font.body, { fontWeight: '700' }]}>Dari mana poin ini?</Text>
             <Text style={[font.small, { marginTop: 4 }]}>Setiap botol yang diterima mesin dihitung ulang oleh server dari berat dan volumenya, lalu dicatat permanen. Saldo hanya berubah setelah server mengonfirmasi.</Text>
+          </Card>
+          <Card style={{ marginTop: space.sm }}>
+            <Text style={{ color: colors.gold, fontWeight: '700' }}>Contoh perhitungan</Text>
+            {[['Botol 600 ml, 16,4 g, barcode terbaca', '28'], ['Botol 600 ml, barcode tidak terbaca', '14'], ['Botol 1,5 L, 35 g, barcode terbaca', '65'], ['Botol masih berisi', '0']].map(([a, b], i, arr) => (
+              <View key={a} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: i < arr.length - 1 ? 1 : 0, borderBottomColor: colors.border, gap: 12 }}>
+                <Text style={[font.small, { flex: 1 }]}>{a}</Text><Text style={{ fontWeight: '800', color: b === '0' ? colors.textMuted : colors.secondary }}>{b} Poin</Text>
+              </View>
+            ))}
+          </Card>
+          <Card style={{ marginTop: space.sm }}>
+            <Text style={[font.body, { fontWeight: '700' }]}>Menukar poin</Text>
+            <Text style={[font.small, { marginTop: 4 }]}>Poin bisa ditukar dengan saldo e-wallet atau voucher belanja di menu Reward. Poin dipotong saat kamu konfirmasi; bila penukaran gagal diproses, poin dikembalikan penuh.</Text>
           </Card>
         </View>
       )}

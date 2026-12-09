@@ -79,10 +79,40 @@ export interface Deposit {
 export interface LedgerRow {
   id: string;
   user_id: string;
-  transaction_type: 'deposit' | 'claim' | 'admin_adjustment' | 'redeem';
+  transaction_type: 'deposit' | 'claim' | 'admin_adjustment' | 'redeem' | 'redeem_refund';
   reference_id: string;
   points_change: number;
   balance_after: number;
   note: string | null;
+  created_at: string;
+}
+
+export type RewardCategory = 'ewallet' | 'voucher';
+export interface Reward {
+  id: string;
+  category: RewardCategory;
+  provider: string;
+  title: string;
+  nominal_rp: number;
+  cost_points: number;
+  target_kind: 'phone' | 'email';
+  brand_color: string;
+  image_url: string | null;
+  description: string;
+  stock: number | null;
+  active_status: boolean;
+  sort_order: number;
+}
+export interface Redemption {
+  id: string;
+  user_id: string;
+  reward_id: string;
+  reward_snapshot: { category: RewardCategory; provider: string; title: string; nominal_rp: number; cost_points: number; brand_color: string; target_kind: 'phone' | 'email' };
+  points: number;
+  target: string;
+  status: 'processing' | 'completed' | 'rejected';
+  voucher_code: string | null;
+  admin_note: string | null;
+  processed_at: string | null;
   created_at: string;
 }

@@ -9,7 +9,7 @@ import { PointsToast } from '@/components/PointsToast';
 import { SuccessHero } from '@/components/SuccessHero';
 import { Banner, Button, Card, Empty, Loading, Pill, Screen, SectionTitle, TopBar } from '@/components/ui';
 import { callApi } from '@/lib/api';
-import { fmtDuration, fmtInt, fmtVolume, fmtWeight } from '@/lib/format';
+import { fmtDateTime, fmtDuration, fmtInt, fmtVolume, fmtWeight } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import type { Deposit, Machine, SessionRow } from '@/lib/types';
 import { displayName, useAuth } from '@/store/auth';
@@ -111,12 +111,19 @@ export default function ActiveSession() {
       <Screen>
         {success ? (
           <SuccessHero
-            title="Setoran Berhasil!"
+            title="Transaksi Berhasil!"
+            lead="Kamu mendapatkan"
             points={session.total_points}
-            detailTitle={session.total_bottles === 1 ? 'Botol Diterima' : `${fmtInt(session.total_bottles)} Botol Diterima`}
-            detailText={`${fmtVolume(session.total_volume)} • ${fmtWeight(session.total_weight)}`}
+            rows={[
+              ['Tanggal', fmtDateTime(session.ended_at ?? session.last_activity_at)],
+              ['Lokasi', machine?.location || machine?.machine_name || '-'],
+              ['Jenis botol', bottleKinds(deposits)],
+              ['Jumlah', `${fmtInt(session.total_bottles)} botol diterima${session.total_rejected ? ` · ${fmtInt(session.total_rejected)} ditolak` : ''}`],
+              ['Berat', fmtWeight(session.total_weight)],
+            ]}
+            status={{ label: 'Berhasil', tone: 'green' }}
             note="Poin dihitung dan dikonfirmasi oleh server WasteUp."
-            primary="Lihat Detail Transaksi"
+            primary="Lihat Riwayat"
             onPrimary={() => {
               const ok = deposits.filter((d) => d.accepted);
               if (ok.length === 1) router.push({ pathname: '/transaction/[id]', params: { id: ok[0].id } });
@@ -223,4 +230,11 @@ function SumRow({ icon, label, value }: { icon: React.ComponentProps<typeof Ioni
       <Text style={[font.body, { fontWeight: '800' }]}>{value}</Text>
     </View>
   );
+}
+
+/** "PET 600ml" untuk satu jenis, "PET 600ml +2 jenis lain" bila campuran. */
+function bottleKinds(list: Deposit[]): string {
+  const kinds = Array.from(new Set(list.filter((d) => d.accepted).map((d) => `${d.material && d.material !== 'UNKNOWN' ? d.material + ' ' : ''}${fmtVolume(d.volume_ml)}`)));
+  if (!kinds.length) return '-';
+  return kinds.length === 1 ? kinds[0] : `${kinds[0]} +${kinds.length - 1} jenis lain`;
 }
