@@ -77,7 +77,7 @@ export default function HowItWorks() {
             </Pressable>
           ))}
         </View>
-        <BinIllustration view={view} width={280} highlight={view === 'potongan' ? st.hl : undefined} tilt={view === 'potongan' && !!st.tilt} />
+        <BinIllustration view={view} width={view === 'depan' ? 320 : 280} highlight={view === 'potongan' ? st.hl : undefined} tilt={view === 'potongan' && !!st.tilt} />
         <Text style={[font.tiny, { textAlign: 'center', marginTop: 6 }]}>Tutup 352 × 352 × 320 mm · badan 348 × 510 × 334 mm · tinggi total ±75 cm. Ilustrasi skematis.</Text>
       </Card>
 

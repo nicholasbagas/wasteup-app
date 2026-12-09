@@ -7,6 +7,8 @@
  */
 import React from 'react';
 import Svg, { Circle, G, Line, Path, Polygon, Rect, Text as SvgText, Ellipse } from 'react-native-svg';
+import { Bin3D } from '@/components/Bin3D';
+export { Bin3D };
 
 export type BinView = 'depan' | 'samping' | 'belakang' | 'potongan';
 
@@ -41,38 +43,6 @@ function Body() {
       <Rect x={330} y={300} width={22} height={46} rx={8} fill={C.bodyDark} />
       <Path d="M150 380 l15 -26 l15 26 m-30 0 h30" stroke="#E8F6EF" strokeWidth={4} fill="none" strokeLinejoin="round" />
       <SvgText x={180} y={420} fontSize={13} fill="#E8F6EF" textAnchor="middle" fontWeight="bold">TONG 42 L</SvgText>
-    </G>
-  );
-}
-
-function Front({ active }: { active?: boolean }) {
-  return (
-    <G>
-      <Body />
-      <Rect x={22} y={232} width={316} height={34} rx={6} fill={C.skirt} />
-      <Path d="M34 232 L34 92 Q34 62 64 62 L296 62 Q326 62 326 92 L326 232 Z" fill={C.opal} stroke={C.opalEdge} strokeWidth={2} />
-      {/* Panel miring hitam dengan LCD */}
-      <Path d="M70 70 L290 70 L300 128 L60 128 Z" fill={C.panel} />
-      <Rect x={140} y={78} width={80} height={44} rx={3} fill={C.lcd} />
-      <G>
-        <Rect x={148} y={83} width={34} height={34} fill="#fff" />
-        <Path d="M150 85h8v8h-8zM172 85h8v8h-8zM150 107h8v8h-8zM161 96h4v4h-4zM167 102h6v4h-6zM163 88h4v6h-4z" fill="#000" />
-        <SvgText x={200} y={97} fontSize={7} fill={C.label} textAnchor="middle" fontWeight="bold">SCAN</SvgText>
-        <SvgText x={200} y={107} fontSize={6} fill={C.label} textAnchor="middle">WasteUp</SvgText>
-      </G>
-      {/* Lubang botol + cincin LED */}
-      <Circle cx={180} cy={176} r={40} fill={active ? C.led : '#5ACB98'} opacity={0.9} />
-      <Circle cx={180} cy={176} r={34} fill="#0B0F0D" />
-      <Ellipse cx={180} cy={182} rx={22} ry={8} fill="#1F2A24" />
-      {/* Tombol */}
-      <Circle cx={280} cy={176} r={12} fill={C.skirt} />
-      <Circle cx={280} cy={176} r={7} fill="#3DBA80" />
-      <SvgText x={280} y={202} fontSize={8} fill="#5F6B65" textAnchor="middle">MULAI/SELESAI</SvgText>
-      {/* Stiker */}
-      <Rect x={118} y={222} width={124} height={0} />
-      <Rect x={110} y={212} width={140} height={16} rx={4} fill="#FFE27A" />
-      <SvgText x={180} y={224} fontSize={9} fill="#1F2A24" textAnchor="middle" fontWeight="bold">BOTOL PLASTIK SAJA</SvgText>
-      <SvgText x={180} y={252} fontSize={10} fill="#E8F6EF" textAnchor="middle" fontWeight="bold">WasteUp</SvgText>
     </G>
   );
 }
@@ -176,10 +146,11 @@ function Cutaway({ highlight, tilt }: { highlight?: number[]; tilt?: boolean }) 
 export function BinIllustration({ view = 'depan', width = 300, highlight, tilt, active }: {
   view?: BinView; width?: number; highlight?: number[]; tilt?: boolean; active?: boolean;
 }) {
+  if (view === 'depan') return <Bin3D width={width} active={active} />;
   return (
     <Svg width={width} height={(width * 520) / 360} viewBox="0 0 360 520">
       <Ellipse cx={180} cy={514} rx={150} ry={6} fill="rgba(0,0,0,0.08)" />
-      {view === 'depan' && <Front active={active} />}
+
       {view === 'samping' && <Side />}
       {view === 'belakang' && <Back />}
       {view === 'potongan' && <Cutaway highlight={highlight} tilt={tilt} />}

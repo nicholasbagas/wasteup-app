@@ -26,7 +26,7 @@ export default function MachineDetail() {
     <Screen>
       <TopBar title={m.machine_name} />
       <Card style={{ alignItems: 'center' }}>
-        <BinIllustration width={160} active={m.is_online} />
+        <BinIllustration width={230} active={m.is_online} />
         <View style={{ flexDirection: 'row', gap: 6, marginTop: space.sm }}>
           <Pill label={m.is_online ? 'Online' : 'Offline'} tone={m.is_online ? 'green' : 'gray'} />
           <Pill label={m.operational_status === 'full' ? 'Penuh' : m.operational_status === 'active' ? 'Tersedia' : m.operational_status} tone={m.operational_status === 'active' ? 'green' : 'red'} />

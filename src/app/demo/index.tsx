@@ -66,7 +66,7 @@ export default function Demo() {
             </>
           ) : (
             <>
-              <BinIllustration width={150} active />
+              <BinIllustration width={190} active />
               <Text style={{ color: colors.info, fontWeight: '800', marginTop: space.sm }}>LCD: "Halo! Silakan masukkan botol."</Text>
             </>
           )}

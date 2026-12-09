@@ -53,7 +53,7 @@ export default function Onboarding() {
         renderItem={({ item, index }) => (
           <View style={{ width, paddingHorizontal: space.xl, alignItems: 'center' }}>
             <View style={{ height: Math.min(300, winH * 0.38), justifyContent: 'center' }}>
-              {index === 0 ? <BinIllustration width={190} /> : (
+              {index === 0 ? <BinIllustration width={260} /> : (
                 <View style={{ width: 180, height: 180, borderRadius: 90, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center' }}>
                   <Ionicons name={item.icon} size={88} color={colors.secondary} />
                 </View>
