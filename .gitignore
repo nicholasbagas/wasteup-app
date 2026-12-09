@@ -7,3 +7,4 @@ ios/
 *.apk
 *.aab
 dist-web/
+dist-qr/

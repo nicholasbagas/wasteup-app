@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WasteUp QR per Botol</title>
+<meta name="claude:search" content="Alat web WasteUp untuk membuat QR struk setoran, satu QR untuk setiap botol plastik. Pilih kode mesin, tambahkan botol dari contoh atau isi ukuran dan beratnya sendiri, lalu tampilkan QR besar untuk di-scan aplikasi WasteUp. Tampilan gelap hijau dan emas seperti struk mesin reverse vending.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: alat kerja teknisi WasteUp, jelas dan tenang, bahasa Indonesia sehari-hari.
+   IDEA: tumpukan struk kecil yang keluar dari LCD mesin, satu struk per botol.
+   PICTURE: deretan kartu struk dengan QR besar; klik satu untuk mode scan layar penuh.
+   COLOUR and TYPE: hijau tua aplikasi (#061A10) + emas koin (#E8B43A), Plus Jakarta Sans.
+   LAYOUT: panel isian di kiri, galeri struk di kanan; di bawah 900px bertumpuk. */
+:root{color-scheme:dark;--bg:#061A10;--deep:#04120B;--card:#0D2619;--hi:#123222;--line:#1F4631;--line2:#2B5E42;--ink:#F1F7F3;--muted:#A8BEB1;--faint:#7D978A;--green:#2FB866;--gold:#E8B43A;--goldl:#F5CC5C;--red:#FF7A6B;--redbg:#3A1714;--warn:#F2B544}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:18px max(4vw,16px);border-bottom:1px solid var(--line);background:var(--deep)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px}
+.logo i{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--goldl),var(--gold) 55%,#9c6f17);box-shadow:inset 0 -2px 0 #0004}
+.top p{margin:0;color:var(--muted);font-size:14px;flex:1 1 320px}
+.wrap{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:24px;padding:24px max(4vw,16px) 48px;max-width:1400px;margin:0 auto}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;align-self:start}
+@media(min-width:901px){.panel{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
+h1{font-size:clamp(26px,3vw,36px);line-height:1.08;margin:0 0 6px;text-wrap:balance}
+h2{font-size:16px;margin:18px 0 8px}
+h2:first-child{margin-top:0}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,select,textarea{width:100%;min-height:44px;padding:9px 12px;font-size:16px;background:var(--hi);border:1px solid var(--line2);border-radius:12px}
+textarea{min-height:76px;font-family:ui-monospace,monospace;font-size:13px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--deep);padding:4px;border-radius:14px}
+.seg button{min-height:40px;border:0;border-radius:10px;background:none;color:var(--muted);font-weight:600;font-size:14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--hi);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line2);background:var(--hi);font-weight:700;font-size:15px;cursor:pointer}
+.btn.gold{background:linear-gradient(180deg,var(--goldl),var(--gold));color:#2a1c02;border-color:transparent}
+.btn.sm{min-height:36px;padding:0 12px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:none;font-size:13px;cursor:pointer}
+.chip:hover{background:var(--hi)}
+.list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:8px 10px;background:var(--deep);border-radius:12px;font-size:14px}
+.list small{display:block;color:var(--faint);font-size:12px}
+.qty{display:flex;align-items:center;gap:4px}
+.qty button,.x{width:32px;height:32px;border-radius:50%;border:1px solid var(--line2);background:none;cursor:pointer;font-size:16px;line-height:1}
+.qty b{min-width:22px;text-align:center}
+.note{font-size:13px;color:var(--faint);margin:8px 0 0}
+.warn{font-size:13px;color:var(--warn);background:#33280F;border-radius:10px;padding:8px 10px;margin:8px 0 0}
+.err{font-size:13px;color:var(--red);background:var(--redbg);border-radius:10px;padding:8px 10px;margin:8px 0 0}
+.empty{border:1.5px dashed var(--line2);border-radius:18px;padding:40px 20px;text-align:center;color:var(--muted)}
+.sum{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;margin:4px 0 16px}
+.sum .big{font-size:clamp(28px,3vw,40px);font-weight:800;color:var(--gold);line-height:1}
+.sum span{color:var(--muted);font-size:14px}
+.sum .act{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.tk{position:relative;background:#F6F7F2;color:#10231A;border-radius:14px;padding:14px 14px 12px;box-shadow:0 10px 24px #0007;cursor:zoom-in;transition:transform .15s}
+.tk:hover{transform:translateY(-2px)}
+.tk::after{content:"";position:absolute;left:10px;right:10px;bottom:-6px;height:12px;background:radial-gradient(circle at 6px 0,transparent 5px,#F6F7F2 5.5px) 0 0/12px 12px repeat-x}
+.tk header{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;color:#3d5a4b}
+.tk .no{background:#10231A;color:var(--goldl);border-radius:999px;padding:1px 9px}
+.tk .qr{margin:10px auto 8px;aspect-ratio:1;width:100%;max-width:220px}
+.tk .qr svg{display:block;width:100%;height:100%}
+.tk .it{font-size:13px;margin:0;padding:0;list-style:none}
+.tk .it li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;border-top:1px dashed #c9d2cc;padding:4px 0}
+.tk .it li span{white-space:nowrap}.tk .it li span:last-child{font-weight:700}
+.tk .rej{color:#b4321f}
+.tk footer{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;color:#5a7064;margin-top:6px}
+.tk footer button{border:1px solid #b8c4bd;background:none;border-radius:999px;font-size:11px;padding:4px 10px;min-height:28px;cursor:pointer;color:#10231A}
+.tk.used{opacity:.45}
+.tk.used .qr{filter:grayscale(1)}
+.tk .stamp{position:absolute;top:44%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);border:3px solid #b4321f;color:#b4321f;font-weight:800;padding:2px 10px;border-radius:8px;background:#F6F7F2cc;display:none}
+.tk.used .stamp{display:block}
+dialog{border:0;padding:0;background:var(--deep);max-width:100vw;max-height:100vh;width:100vw;height:100vh;color:var(--ink)}
+dialog::backdrop{background:#020A06f2}
+.scan{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;padding:16px max(3vw,12px)}
+.scan .hd{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.scan .hd b{font-size:18px}
+.scan .bq{display:grid;place-items:center}
+.scan .bq div{background:#fff;padding:18px;border-radius:18px;width:min(86vw,62vh,560px);aspect-ratio:1}
+.scan .bq svg{display:block;width:100%;height:100%}
+.scan .ft{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;text-align:center}
+.scan .info{width:100%;color:var(--muted);font-size:14px}
+details{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-weight:700;font-size:15px;min-height:32px}
+.out{font-size:13px;background:var(--deep);border-radius:10px;padding:10px;margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--hi);border:1px solid var(--line2);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+.only-standalone{display:none}
+.standalone .only-standalone{display:inline-flex}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{body{background:#fff}.top,.panel,.sum .act,.tk footer button,.toast{display:none!important}.wrap{display:block;padding:0}.grid{grid-template-columns:repeat(3,1fr)}.tk{box-shadow:none;border:1px solid #999;break-inside:avoid}.tk::after{display:none}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="logo"><i></i>WasteUp · QR per Botol</div>
+  <p>Membuat QR struk seperti yang ditampilkan mesin, satu QR untuk setiap botol. Poin di struk hanya perkiraan; poin final selalu dihitung server.</p>
+</div>
+<main class="wrap">
+  <form class="panel" id="f" autocomplete="off">
+    <h1>Buat QR struk</h1>
+    <h2>1. Mesin</h2>
+    <label for="mc">Kode mesin</label>
+    <select id="mc">
+      <option value="WST-SBY-0001">WST-SBY-0001 · Mesin Contoh A (Kampus)</option>
+      <option value="WST-SBY-0002">WST-SBY-0002 · Mesin Contoh B (Mall)</option>
+      <option value="WST-SBY-0003">WST-SBY-0003 · Mesin Contoh C (Stasiun)</option>
+      <option value="WST-SBY-0004">WST-SBY-0004 · Mesin Contoh D (Apartemen)</option>
+      <option value="custom">Kode lain…</option>
+    </select>
+    <div id="mcx" hidden><label for="mcc">Kode mesin (format WST-ABC-1234)</label><input id="mcc" placeholder="WST-SBY-0005" maxlength="12"></div>
+
+    <h2>2. Tanda tangan QR</h2>
+    <div class="seg" role="group" aria-label="Mode tanda tangan">
+      <button type="button" id="sgDemo" aria-pressed="true">Mode Demo</button>
+      <button type="button" id="sgReal" aria-pressed="false">Secret mesin</button>
+    </div>
+    <p class="note" id="sgNote">Tanda tangan diisi nol. Hanya diterima APK Mode Demo, akan ditolak server sungguhan.</p>
+    <div id="secBox" hidden>
+      <label for="sec">Secret mesin (hex, dari Admin › Mesin)</label>
+      <input id="sec" type="password" spellcheck="false" placeholder="64 karakter hex">
+      <p class="warn">Secret hanya dipakai di browser ini untuk menghitung HMAC, tidak disimpan dan tidak dikirim ke mana pun. Jangan bagikan layar atau halaman saat secret terisi.</p>
+    </div>
+
+    <h2>3. Botol</h2>
+    <div class="presets" id="presets"></div>
+    <p class="note">Berat contoh hanya perkiraan. Ubah sesuai hasil timbangan bila perlu.</p>
+    <div class="row">
+      <div><label for="ml">Volume (ml)</label><input id="ml" type="number" inputmode="numeric" min="50" max="5000" value="600"></div>
+      <div><label for="g">Berat (gram)</label><input id="g" type="number" inputmode="decimal" min="0.1" step="0.1" value="18"></div>
+    </div>
+    <div class="row">
+      <div><label for="mat">Bahan</label><select id="mat"><option>PET</option><option>HDPE</option></select></div>
+      <div><label for="bc">Barcode</label><select id="bc"><option value="1">Terbaca</option><option value="0">Tidak (ToF)</option></select></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div><label for="n" style="margin-top:0">Jumlah</label><input id="n" type="number" inputmode="numeric" min="1" max="100" value="1"></div>
+      <div style="display:flex;align-items:flex-end"><button class="btn" type="button" id="add" style="width:100%">+ Tambah botol</button></div>
+    </div>
+    <div id="addErr"></div>
+    <ul class="list" id="list"></ul>
+
+    <h2>4. Susunan QR</h2>
+    <div class="seg" role="group" aria-label="Susunan QR">
+      <button type="button" id="mPer" aria-pressed="true">1 QR per botol</button>
+      <button type="button" id="mAll" aria-pressed="false">Gabung (maks 20)</button>
+    </div>
+    <div style="margin-top:14px"><button class="btn gold" type="submit" id="gen" style="width:100%">Buat QR</button></div>
+    <div id="genErr"></div>
+
+    <details>
+      <summary>Periksa teks QR</summary>
+      <label for="chk">Tempel teks QR (misalnya dari firmware)</label>
+      <textarea id="chk" spellcheck="false" placeholder="WU1.R.WST-SBY-0001.…"></textarea>
+      <div class="out" id="chkOut">Hasil pemeriksaan muncul di sini.</div>
+    </details>
+  </form>
+
+  <section aria-live="polite">
+    <div class="sum" id="sum" hidden>
+      <div><div class="big" id="sumQr">0</div><span>QR</span></div>
+      <div><div class="big" id="sumB">0</div><span>botol</span></div>
+      <div><div class="big" id="sumP">±0</div><span>poin (perkiraan)</span></div>
+      <div class="act">
+        <button class="btn sm gold" type="button" id="scanAll">Mode scan</button>
+        <button class="btn sm" type="button" id="regen">Acak ulang ID</button>
+        <button class="btn sm only-standalone" type="button" id="print">Cetak</button>
+      </div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty">Tambahkan botol di panel kiri, lalu tekan <b>Buat QR</b>. Setiap QR punya ID struk acak dan hanya bisa diklaim sekali.</div>
+  </section>
+</main>
+
+<dialog id="dlg" aria-label="Mode scan">
+  <div class="scan">
+    <div class="hd"><b id="dTitle">QR 1 dari 1</b><button class="btn sm" type="button" id="dClose">Tutup</button></div>
+    <div class="bq"><div id="dQr"></div></div>
+    <div class="ft">
+      <div class="info" id="dInfo"></div>
+      <button class="btn" type="button" id="dPrev">‹ Sebelumnya</button>
+      <button class="btn gold" type="button" id="dUsed">Tandai sudah di-scan</button>
+      <button class="btn" type="button" id="dNext">Berikutnya ›</button>
+    </div>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+<!--APP-->
+</body>
+</html>
