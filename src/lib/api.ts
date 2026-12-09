@@ -1,4 +1,5 @@
-import { API_BASE, isConfigured } from './config';
+import { API_BASE, UI_PREVIEW, isConfigured } from './config';
+import { previewApi } from './preview/client';
 import { supabase } from './supabase';
 
 export interface ApiResult<T = any> {
@@ -11,6 +12,7 @@ export interface ApiResult<T = any> {
 
 /** Memanggil Edge Function `api` dengan JWT pengguna. Tidak pernah mengirim secret. */
 export async function callApi<T = any>(path: string, body: unknown): Promise<ApiResult<T>> {
+  if (UI_PREVIEW) return previewApi(path, body) as Promise<ApiResult<T>>;
   if (!isConfigured) return { ok: false, status: 0, code: 'NOT_CONFIGURED', message: 'Server WasteUp belum dikonfigurasi.' };
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;

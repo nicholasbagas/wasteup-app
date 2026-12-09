@@ -1,0 +1,120 @@
+/**
+ * DATA CONTOH untuk build "Pratinjau UI" (EXPO_PUBLIC_UI_PREVIEW=1, dipakai untuk versi web demo UI/UX).
+ * Semua isi di sini rekaan untuk memperlihatkan tampilan, BUKAN transaksi nyata, dan tidak pernah
+ * ikut di build produksi yang memakai server. Poin tetap dihitung dengan rumus server yang sama
+ * (supabase/functions/_shared/points.ts) agar rincian di layar konsisten.
+ */
+import { evaluateDeposit, type ProductInfo } from '@shared/points';
+
+export const PREVIEW_USER_ID = '00000000-0000-4000-8000-00000000c0de';
+
+const now = Date.now();
+const ago = (min: number) => new Date(now - min * 60000).toISOString();
+let seq = 1;
+export const uid = (p: string) => `${p}-${(seq++).toString(16).padStart(4, '0')}-preview`;
+
+export const products: (ProductInfo & { id: string; barcode: string; product_name: string; active_status: boolean; created_at: string })[] = [
+  { id: 'prod-1', barcode: '8990000000017', product_name: 'Air mineral 600 ml (contoh)', material: 'PET', volume_ml: 600, empty_weight_g: 16.4, active_status: true, created_at: ago(9000) },
+  { id: 'prod-2', barcode: '8990000000024', product_name: 'Air mineral 330 ml (contoh)', material: 'PET', volume_ml: 330, empty_weight_g: 14, active_status: true, created_at: ago(9000) },
+  { id: 'prod-3', barcode: '8990000000031', product_name: 'Teh botol 1,5 L (contoh)', material: 'PET', volume_ml: 1500, empty_weight_g: 35, active_status: true, created_at: ago(9000) },
+  { id: 'prod-4', barcode: '8990000000048', product_name: 'Susu HDPE 1 L (contoh)', material: 'HDPE', volume_ml: 1000, empty_weight_g: 38, active_status: false, created_at: ago(9000) },
+];
+
+export const machines = [
+  { id: 'mch-1', machine_code: 'WST-SBY-0001', machine_name: 'Mesin Contoh A · Kampus', location: 'Surabaya Timur (contoh)', latitude: -7.2819, longitude: 112.7950, online_status: 'online', last_seen_at: ago(0.3), fill_percentage: 42, operational_status: 'active', firmware_version: '1.0.0', is_online: true, created_at: ago(20000) },
+  { id: 'mch-2', machine_code: 'WST-SBY-0002', machine_name: 'Mesin Contoh B · Mall', location: 'Surabaya Barat (contoh)', latitude: -7.2900, longitude: 112.6760, online_status: 'online', last_seen_at: ago(0.5), fill_percentage: 96, operational_status: 'full', firmware_version: '1.0.0', is_online: true, created_at: ago(20000) },
+  { id: 'mch-3', machine_code: 'WST-SBY-0003', machine_name: 'Mesin Contoh C · Stasiun', location: 'Surabaya Pusat (contoh)', latitude: -7.2650, longitude: 112.7520, online_status: 'offline', last_seen_at: ago(300), fill_percentage: 18, operational_status: 'active', firmware_version: '0.9.2', is_online: false, created_at: ago(20000) },
+  { id: 'mch-4', machine_code: 'WST-SBY-0004', machine_name: 'Mesin Contoh D · Apartemen', location: 'Surabaya Selatan (contoh)', latitude: -7.3200, longitude: 112.7350, online_status: 'online', last_seen_at: ago(0.2), fill_percentage: 61, operational_status: 'maintenance', firmware_version: '1.0.0', is_online: true, created_at: ago(20000) },
+];
+
+export const campaigns = [
+  { id: 'cmp-1', campaign_name: 'Pekan Bumi (contoh)', multiplier: 1.5, start_date: ago(60 * 24 * 2), end_date: new Date(now + 5 * 86400000).toISOString(), active_status: true, created_by: PREVIEW_USER_ID, created_at: ago(60 * 24 * 3) },
+  { id: 'cmp-2', campaign_name: 'Kampanye lama (contoh)', multiplier: 2, start_date: ago(60 * 24 * 60), end_date: ago(60 * 24 * 45), active_status: false, created_by: PREVIEW_USER_ID, created_at: ago(60 * 24 * 61) },
+];
+
+export const profiles = [
+  { id: PREVIEW_USER_ID, full_name: 'Alya Putri', username: 'alya', email: 'alya@contoh.id', avatar_url: null as string | null, notify_push: true, created_at: ago(60 * 24 * 30) },
+  { id: 'usr-2', full_name: 'Bima Santoso', username: 'bima', email: 'bima@contoh.id', avatar_url: null, notify_push: true, created_at: ago(60 * 24 * 12) },
+  { id: 'usr-3', full_name: 'Citra Lestari', username: null, email: 'citra@contoh.id', avatar_url: null, notify_push: false, created_at: ago(60 * 24 * 4) },
+];
+
+export const wallets: any[] = [
+  { user_id: PREVIEW_USER_ID, balance: 0, total_earned: 0, total_spent: 0, total_bottles: 0, total_weight_g: 0, updated_at: ago(1) },
+  { user_id: 'usr-2', balance: 214, total_earned: 214, total_spent: 0, total_bottles: 9, total_weight_g: 180, updated_at: ago(400) },
+  { user_id: 'usr-3', balance: 21, total_earned: 21, total_spent: 0, total_bottles: 1, total_weight_g: 14, updated_at: ago(900) },
+];
+
+export const sessions: any[] = [];
+export const deposits: any[] = [];
+export const ledger: any[] = [];
+export const audit: any[] = [
+  { id: 'aud-1', admin_id: PREVIEW_USER_ID, action: 'insert', target_table: 'campaigns', target_user: null, points_change: null, reason: 'Kampanye Pekan Bumi dibuat (contoh)', created_at: ago(60 * 24 * 3) },
+  { id: 'aud-2', admin_id: PREVIEW_USER_ID, action: 'update', target_table: 'machines', target_user: null, points_change: null, reason: 'Status WST-SBY-0004 → perawatan (contoh)', created_at: ago(60 * 5) },
+];
+
+export interface BottleSpec { weight_g: number | null; volume_ml: number | null; barcode_read: boolean; product?: string; material?: 'PET' | 'HDPE' | 'OTHER'; metal?: boolean }
+
+/** Mencatat satu setoran contoh, memakai rumus poin server, dan memperbarui sesi + wallet + ledger. */
+export function addDeposit(session: any, b: BottleSpec, createdAt: string, multiplier = 1) {
+  const prod = b.product ? products.find((p) => p.id === b.product) ?? null : null;
+  const ev = evaluateDeposit({
+    weight_g: b.weight_g, volume_ml: b.volume_ml, barcode_read: b.barcode_read, material: b.material ?? prod?.material ?? 'PET',
+    metal_detected: !!b.metal, device_accepted: !b.metal, device_rejection_code: b.metal ? 'METAL' : null, product: prod, campaign_multiplier: multiplier,
+  });
+  const m = machines.find((x) => x.id === session.machine_id)!;
+  const d = {
+    id: uid('dep'), local_id: uid('L'), session_id: session.id, user_id: session.user_id, machine_id: session.machine_id,
+    barcode: b.barcode_read ? prod?.barcode ?? null : null, product_id: b.barcode_read ? prod?.id ?? null : null,
+    material: ev.material, volume_ml: ev.volume_ml ?? b.volume_ml, weight_g: b.weight_g, weight_used_g: ev.weight_used_g, diameter_mm: null,
+    barcode_read: b.barcode_read, barcode_factor: ev.barcode_factor, campaign_multiplier: ev.campaign_multiplier, metal_detected: !!b.metal,
+    accepted: ev.accepted, rejection_code: ev.rejection_code, rejection_reason: ev.rejection_reason, points: ev.points,
+    status: ev.accepted ? 'success' : 'rejected', flagged: ev.flagged, flag_reason: ev.flag_reason, measured_at: createdAt, created_at: createdAt,
+    machines: { machine_name: m.machine_name, machine_code: m.machine_code },
+    products: b.barcode_read && prod ? { product_name: prod.product_name } : null,
+  };
+  deposits.push(d);
+  session.last_activity_at = createdAt;
+  if (ev.accepted) {
+    session.total_bottles += 1; session.total_weight += Number(ev.weight_used_g ?? 0); session.total_volume += Number(ev.volume_ml ?? 0); session.total_points += ev.points;
+    const w = wallets.find((x) => x.user_id === session.user_id);
+    if (w) {
+      w.balance += ev.points; w.total_earned += ev.points; w.total_bottles += 1; w.total_weight_g += Number(ev.weight_used_g ?? 0); w.updated_at = createdAt;
+      ledger.push({ id: uid('led'), user_id: w.user_id, transaction_type: 'deposit', reference_id: d.id, points_change: ev.points, balance_after: w.balance, note: `Setoran di ${m.machine_code}`, created_at: createdAt });
+    }
+  } else session.total_rejected += 1;
+  return d;
+}
+
+export function newSession(machineId: string, minutesAgo: number, status: string, origin: 'app' | 'anonymous' = 'app') {
+  const s = {
+    id: uid('ses'), user_id: origin === 'app' ? PREVIEW_USER_ID : null, machine_id: machineId, origin, session_status: status,
+    started_at: ago(minutesAgo), activated_at: ago(minutesAgo - 0.1), ended_at: status === 'ended' ? ago(minutesAgo - 4) : null,
+    end_reason: status === 'ended' ? 'user' : null, last_activity_at: ago(minutesAgo), total_bottles: 0, total_rejected: 0,
+    total_weight: 0, total_volume: 0, total_points: 0,
+    machines: { machine_name: machines.find((m) => m.id === machineId)!.machine_name },
+  };
+  sessions.push(s);
+  return s;
+}
+
+// Riwayat contoh: dua sesi lama (test table dari spesifikasi poin).
+(() => {
+  const s1 = newSession('mch-1', 60 * 24 * 3, 'ended');
+  addDeposit(s1, { weight_g: 14, volume_ml: 330, barcode_read: true, product: 'prod-2' }, ago(60 * 24 * 3 - 1));
+  addDeposit(s1, { weight_g: 16.4, volume_ml: 600, barcode_read: true, product: 'prod-1' }, ago(60 * 24 * 3 - 2));
+  addDeposit(s1, { weight_g: 14, volume_ml: 600, barcode_read: false }, ago(60 * 24 * 3 - 3));
+  const s2 = newSession('mch-2', 60 * 5, 'ended');
+  addDeposit(s2, { weight_g: 35, volume_ml: 1500, barcode_read: true, product: 'prod-3' }, ago(60 * 5 - 1));
+  addDeposit(s2, { weight_g: 520, volume_ml: 600, barcode_read: true, product: 'prod-1' }, ago(60 * 5 - 2)); // botol berisi → 0
+  addDeposit(s2, { weight_g: 15, volume_ml: 330, barcode_read: false, material: 'OTHER', metal: true }, ago(60 * 5 - 3)); // kaleng → ditolak
+  addDeposit(s2, { weight_g: 16.4, volume_ml: 600, barcode_read: true, product: 'prod-1' }, ago(60 * 5 - 4), 1.5);
+})();
+
+/** Botol yang "dimasukkan" satu per satu saat pratinjau sesi aktif berjalan. */
+export const LIVE_SCRIPT: BottleSpec[] = [
+  { weight_g: 16.4, volume_ml: 600, barcode_read: true, product: 'prod-1' },
+  { weight_g: 14, volume_ml: 330, barcode_read: true, product: 'prod-2' },
+  { weight_g: 14, volume_ml: 600, barcode_read: false },
+  { weight_g: 15, volume_ml: 330, barcode_read: false, material: 'OTHER', metal: true },
+  { weight_g: 35, volume_ml: 1500, barcode_read: true, product: 'prod-3' },
+];

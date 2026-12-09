@@ -6,3 +6,4 @@ ios/
 .env
 *.apk
 *.aab
+dist-web/

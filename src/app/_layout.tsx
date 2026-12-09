@@ -2,12 +2,16 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
+import { Platform, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { installWebAlert, WebDialogHost } from '@/components/WebDialog';
+import { UI_PREVIEW } from '@/lib/config';
 import { useAuth } from '@/store/auth';
 import { useWallet } from '@/store/wallet';
 import { colors } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+installWebAlert();
 
 export default function RootLayout() {
   const { ready, session, init } = useAuth();
@@ -26,6 +30,7 @@ export default function RootLayout() {
   const signedIn = !!session;
   return (
     <SafeAreaProvider>
+      <WebFrame>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'slide_from_right' }}>
         <Stack.Screen name="index" options={{ animation: 'fade' }} />
@@ -51,7 +56,27 @@ export default function RootLayout() {
           <Stack.Screen name="help" />
           <Stack.Screen name="admin" />
         </Stack.Protected>
+        <Stack.Screen name="+not-found" />
       </Stack>
+      <WebDialogHost />
+      </WebFrame>
     </SafeAreaProvider>
+  );
+}
+
+/** Di web: aplikasi ditampilkan dalam bingkai selebar HP + pita "Pratinjau UI". Di Android tidak mengubah apa pun. */
+function WebFrame({ children }: { children: React.ReactNode }) {
+  if (Platform.OS !== 'web') return <>{children}</>;
+  return (
+    <View style={{ flex: 1, backgroundColor: '#0B3B28', alignItems: 'center' }}>
+      <View style={{ flex: 1, width: '100%', maxWidth: 440, backgroundColor: colors.bg, overflow: 'hidden' }}>
+        {UI_PREVIEW ? (
+          <View style={{ backgroundColor: '#F2C14E', paddingVertical: 5, paddingHorizontal: 12 }} accessibilityRole="text">
+            <Text style={{ fontSize: 11, fontWeight: '800', color: '#3A2A00', textAlign: 'center' }}>PRATINJAU UI · data contoh, bukan transaksi nyata · tanpa server</Text>
+          </View>
+        ) : null}
+        <View style={{ flex: 1 }}>{children}</View>
+      </View>
+    </View>
   );
 }

@@ -6,7 +6,8 @@ import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui';
-import { parseWasteUpQr } from '@shared/qrformat';
+import { currentWindow, parseWasteUpQr } from '@shared/qrformat';
+import { UI_PREVIEW } from '@/lib/config';
 import { callApi } from '@/lib/api';
 import { useAuth, firstName } from '@/store/auth';
 import { colors, font, radius, space } from '@/theme';
@@ -73,8 +74,8 @@ export default function Scanner() {
 
   const retry = () => { lock.current = false; setPhase({ k: 'scan' }); };
 
-  if (!perm) return <View style={{ flex: 1, backgroundColor: colors.black }} />;
-  if (!perm.granted) {
+  if (!UI_PREVIEW && !perm) return <View style={{ flex: 1, backgroundColor: colors.black }} />;
+  if (!UI_PREVIEW && perm && !perm.granted) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.white, padding: space.xl, justifyContent: 'center' }}>
         <Ionicons name="camera-outline" size={64} color={colors.primary} style={{ alignSelf: 'center' }} />
@@ -92,13 +93,17 @@ export default function Scanner() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.black }}>
-      <CameraView
-        style={StyleSheet.absoluteFill}
-        facing="back"
-        enableTorch={torch}
-        barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-        onBarcodeScanned={phase.k === 'scan' ? onScan : undefined}
-      />
+      {UI_PREVIEW ? (
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: '#1B2420' }]} />
+      ) : (
+        <CameraView
+          style={StyleSheet.absoluteFill}
+          facing="back"
+          enableTorch={torch}
+          barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+          onBarcodeScanned={phase.k === 'scan' ? onScan : undefined}
+        />
+      )}
       <SafeAreaView style={{ flex: 1 }}>
         <View style={st.top}>
           <Pressable onPress={() => router.back()} style={st.round} accessibilityLabel="Tutup"><Ionicons name="close" size={24} color="#fff" /></Pressable>
@@ -119,6 +124,15 @@ export default function Scanner() {
               Pindai <Text style={{ fontWeight: '700' }}>QR sesi</Text> untuk memulai penyetoran, atau <Text style={{ fontWeight: '700' }}>QR klaim</Text> yang muncul setelah sesi tanpa aplikasi.
             </Text>
           )}
+          {phase.k === 'scan' && UI_PREVIEW ? (
+            <View style={{ marginTop: space.md, gap: space.sm }}>
+              <Text style={[font.tiny, { textAlign: 'center' }]}>Pratinjau web tanpa kamera: pilih QR contoh untuk disimulasikan.</Text>
+              <Button title="Simulasikan QR sesi mesin" icon="qr-code-outline"
+                onPress={() => onScan({ data: `WU1.S.WST-SBY-0001.${currentWindow()}.${'0'.repeat(32)}` } as BarcodeScanningResult)} />
+              <Button title="Simulasikan QR klaim" icon="ticket-outline" variant="secondary"
+                onPress={() => onScan({ data: `WU1.C.WST-SBY-0001.PRVW0001.${Math.floor(Date.now() / 1000) + 120}.${'0'.repeat(32)}` } as BarcodeScanningResult)} />
+            </View>
+          ) : null}
           {phase.k === 'busy' && (
             <View style={{ alignItems: 'center' }}>
               <ActivityIndicator color={colors.primary} size="large" />

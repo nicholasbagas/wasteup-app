@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Text, View } from 'react-native';
 import { MiniBin } from '@/components/BinIllustration';
 import { useAuth } from '@/store/auth';
@@ -12,6 +12,9 @@ export default function Splash() {
   const session = useAuth((s) => s.session);
   const onboardingDone = usePrefs((s) => s.onboardingDone);
   const hydrated = usePrefs.persist.hasHydrated();
+  // Cadangan bila penyimpanan lokal tidak tersedia (mis. browser yang memblokir localStorage).
+  const [timeUp, setTimeUp] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setTimeUp(true), 3000); return () => clearTimeout(t); }, []);
   const spin = useRef(new Animated.Value(0)).current;
   const fade = useRef(new Animated.Value(0)).current;
 
@@ -21,14 +24,14 @@ export default function Splash() {
   }, []);
 
   useEffect(() => {
-    if (!ready || !hydrated) return;
+    if (!ready || (!hydrated && !timeUp)) return;
     const t = setTimeout(() => {
       if (!onboardingDone) router.replace('/onboarding');
       else if (session) router.replace('/home');
       else router.replace('/login');
     }, 1400);
     return () => clearTimeout(t);
-  }, [ready, hydrated, session, onboardingDone]);
+  }, [ready, hydrated, timeUp, session, onboardingDone]);
 
   const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
   return (

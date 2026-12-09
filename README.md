@@ -48,3 +48,10 @@ npm run test:api       # uji integrasi (butuh Deno + Postgres lokal, lihat docs)
 npx expo start         # jalankan (butuh development build karena expo-camera dll.)
 npm run device-sim     # simulator mesin
 ```
+
+## Pratinjau UI di browser (web)
+
+Untuk melihat tampilan aplikasi tanpa HP dan tanpa server: `npm run web:preview` menghasilkan `dist-web/wasteup-preview.html`
+(satu file, bisa dibuka langsung di browser). Build ini memakai **data contoh di memori** (`src/lib/preview/`), ditandai pita
+kuning "PRATINJAU UI" di setiap layar, kamera diganti tombol simulasi QR, dan peta memakai peta skematis.
+Jangan pernah mengaktifkan `EXPO_PUBLIC_UI_PREVIEW=1` untuk build APK produksi.

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useRef, useState } from 'react';
-import { FlatList, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { FlatList, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BinIllustration } from '@/components/BinIllustration';
 import { Button } from '@/components/ui';
@@ -16,7 +16,9 @@ const PAGES = [
 ];
 
 export default function Onboarding() {
-  const { width } = useWindowDimensions();
+  const { width: winW } = useWindowDimensions();
+  // Di web aplikasi tampil dalam bingkai maks. 440 px (lihat _layout.tsx).
+  const width = Platform.OS === 'web' ? Math.min(winW, 440) : winW;
   const [i, setI] = useState(0);
   const list = useRef<FlatList>(null);
   const setPrefs = usePrefs((s) => s.set);

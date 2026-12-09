@@ -3,14 +3,14 @@ import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { MiniBin } from '@/components/BinIllustration';
 import { Banner, Button, Field, Screen } from '@/components/ui';
-import { isConfigured } from '@/lib/config';
+import { isConfigured, UI_PREVIEW } from '@/lib/config';
 import { supabase } from '@/lib/supabase';
 import { colors, font, space } from '@/theme';
 import { authErrorText } from '@/lib/authErrors';
 
 export default function Login() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState(UI_PREVIEW ? 'alya@contoh.id' : '');
+  const [password, setPassword] = useState(UI_PREVIEW ? 'pratinjau123' : '');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -32,6 +32,9 @@ export default function Login() {
         <Text style={[font.h1, { marginTop: space.md }]}>Masuk ke WasteUp</Text>
         <Text style={font.small}>Your Waste, Your Value.</Text>
       </View>
+      {UI_PREVIEW ? (
+        <Banner tone="info" icon="eye-outline" text="Pratinjau UI: tekan Masuk dengan akun contoh yang sudah terisi. Tidak ada server, semua data hanya contoh." />
+      ) : null}
       {!isConfigured ? (
         <Banner tone="warning" icon="construct" text="Server WasteUp belum dikonfigurasi di build ini (EXPO_PUBLIC_SUPABASE_URL kosong). Login belum bisa dipakai, tetapi Mode Demo tetap tersedia." />
       ) : null}
