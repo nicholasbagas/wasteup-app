@@ -31,7 +31,13 @@ jobs:
         run: npx expo prebuild --platform android --no-install
       - name: Gradle assembleRelease
         working-directory: android
-        run: ./gradlew assembleRelease --no-daemon
+        # Unduhan plugin Gradle kadang gagal sesaat (jaringan runner); coba ulang sampai 3 kali.
+        run: |
+          for i in 1 2 3; do
+            ./gradlew assembleRelease --no-daemon && exit 0
+            echo "Percobaan $i gagal, ulang dalam 20 detik…"; sleep 20
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: wasteup-apk
