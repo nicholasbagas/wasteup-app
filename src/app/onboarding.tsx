@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useRef, useState } from 'react';
-import { FlatList, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { FlatList, Platform, Pressable, useWindowDimensions, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BinIllustration } from '@/components/BinIllustration';
 import { Button } from '@/components/ui';

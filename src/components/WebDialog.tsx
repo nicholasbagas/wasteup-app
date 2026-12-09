@@ -3,7 +3,8 @@
  * Komponen ini mengganti Alert.alert di web dengan dialog di dalam aplikasi. Di Android tidak dipakai.
  */
 import React from 'react';
-import { Alert, Platform, Pressable, Text, View, type AlertButton } from 'react-native';
+import { Alert, Platform, Pressable, View, type AlertButton } from 'react-native';
+import { Text } from '@/components/AppText';
 import { create } from 'zustand';
 import { colors, font, radius, space } from '@/theme';
 

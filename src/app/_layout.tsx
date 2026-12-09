@@ -1,8 +1,15 @@
+import { PlusJakartaSans_400Regular } from '@expo-google-fonts/plus-jakarta-sans/400Regular';
+import { PlusJakartaSans_500Medium } from '@expo-google-fonts/plus-jakarta-sans/500Medium';
+import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold';
+import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/700Bold';
+import { PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans/800ExtraBold';
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Platform, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { installWebAlert, WebDialogHost } from '@/components/WebDialog';
 import { UI_PREVIEW } from '@/lib/config';
@@ -18,8 +25,13 @@ export default function RootLayout() {
   const subscribe = useWallet((s) => s.subscribe);
   const load = useWallet((s) => s.load);
 
+  const [fontsLoaded, fontError] = useFonts({
+    PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold,
+  });
+  const fontsReady = fontsLoaded || !!fontError; // bila font gagal dimuat, aplikasi tetap jalan dengan font sistem
+
   useEffect(() => { init(); }, []);
-  useEffect(() => { if (ready) SplashScreen.hideAsync().catch(() => {}); }, [ready]);
+  useEffect(() => { if (ready && fontsReady) SplashScreen.hideAsync().catch(() => {}); }, [ready, fontsReady]);
   // Saldo realtime selama pengguna masuk.
   useEffect(() => {
     if (!session) return;
@@ -28,6 +40,7 @@ export default function RootLayout() {
   }, [session?.user.id]);
 
   const signedIn = !!session;
+  if (!fontsReady) return null;
   return (
     <SafeAreaProvider>
       <WebFrame>
@@ -48,6 +61,7 @@ export default function RootLayout() {
           <Stack.Screen name="session/[id]" options={{ gestureEnabled: false }} />
           <Stack.Screen name="claim-result" />
           <Stack.Screen name="transaction/[id]" />
+          <Stack.Screen name="points" />
           <Stack.Screen name="machines" />
           <Stack.Screen name="machine/[id]" />
           <Stack.Screen name="notifications" />

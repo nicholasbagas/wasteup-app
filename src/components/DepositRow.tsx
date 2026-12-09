@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { bottleLabel, fmtDateTime, fmtVolume, fmtWeight, STATUS_LABEL } from '@/lib/format';
 import { colors, font } from '@/theme';
 
@@ -40,7 +41,7 @@ export function DepositRow({ d, onPress, compact }: { d: DepositLike; onPress?: 
       </View>
       <View style={{ alignItems: 'flex-end' }}>
         <Text style={{ fontWeight: '800', fontSize: 16, color: tone }}>{d.accepted ? `+${d.points}` : '0'}</Text>
-        {d.status ? <Text style={{ fontSize: 11, color: tone }}>{STATUS_LABEL[d.status] ?? d.status}</Text> : null}
+        {d.status ? <Text style={{ fontSize: 12, color: tone, fontWeight: '600' }}>{STATUS_LABEL[d.status] ?? d.status}</Text> : null}
       </View>
     </Pressable>
   );

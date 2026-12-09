@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { BinIllustration } from '@/components/BinIllustration';
 import { DepositRow } from '@/components/DepositRow';
 import { PointsToast } from '@/components/PointsToast';

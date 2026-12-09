@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Text } from 'react-native';
-import { Banner, Card, Empty, Loading, Pill, Row, Screen, TopBar } from '@/components/ui';
+import { Text } from '@/components/AppText';
+import { Banner, Card, Empty, Loading, Pill, Row, Screen, SectionTitle, TopBar } from '@/components/ui';
 import { bottleLabel, fmtDateTime, fmtDec, fmtInt, fmtVolume, fmtWeight, LEDGER_LABEL, STATUS_LABEL } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import type { Deposit, LedgerRow } from '@/lib/types';
@@ -20,7 +20,7 @@ export default function TransactionDetail() {
         setLed((data as LedgerRow) ?? null);
       } else {
         const [{ data: d }, { data: l }] = await Promise.all([
-          supabase.from('deposits').select('*, machines(machine_name, machine_code), products(product_name)').eq('id', id).maybeSingle(),
+          supabase.from('deposits').select('*, machines(machine_name, machine_code, location), products(product_name)').eq('id', id).maybeSingle(),
           supabase.from('point_ledger').select('*').eq('reference_id', id).maybeSingle(),
         ]);
         setDep((d as Deposit) ?? null);
@@ -55,32 +55,36 @@ export default function TransactionDetail() {
     <Screen>
       <TopBar title="Detail transaksi" />
       <Card style={{ alignItems: 'center' }}>
-        <Pill label={STATUS_LABEL[d.status] ?? d.status} tone={tone} />
+        <Pill label={STATUS_LABEL[d.status] ?? d.status} tone={tone} icon={d.status === 'success' ? 'checkmark-circle' : d.status === 'rejected' ? 'close-circle' : 'hourglass-outline'} />
         <Text style={[font.h1, { color: d.accepted ? colors.primary : colors.danger, marginTop: space.sm }]}>{d.accepted ? `+${d.points}` : '0'} poin</Text>
         <Text style={font.small}>{bottleLabel({ ...d, product_name: d.products?.product_name })}</Text>
       </Card>
       {!d.accepted ? <Banner tone="danger" icon="close-circle" text={`Ditolak: ${d.rejection_reason ?? 'tidak memenuhi kriteria'}. Botol ditolak tidak mendapat poin.`} /> : null}
       {d.status === 'pending' ? <Banner tone="warning" icon="hourglass" text="Botol diterima mesin dari sesi tanpa akun; poin menunggu klaim." /> : null}
-      <Card style={{ marginTop: space.md }}>
-        <Row label="ID transaksi" value={d.id} mono />
-        <Row label="ID lokal mesin" value={d.local_id} mono />
-        <Row label="ID sesi" value={d.session_id} mono />
+      <SectionTitle title="Bukti transaksi" />
+      <Card>
+        <Row label="Waktu" value={fmtDateTime(d.created_at)} />
         <Row label="Mesin" value={`${d.machines?.machine_name ?? '-'} (${d.machines?.machine_code ?? ''})`} />
-        <Row label="Waktu transaksi" value={fmtDateTime(d.created_at)} />
-        <Row label="Jenis botol" value={bottleLabel({ ...d, product_name: d.products?.product_name })} />
-        <Row label="Material" value={d.material ?? '-'} />
+        {(d.machines as any)?.location ? <Row label="Lokasi" value={(d.machines as any).location} /> : null}
+        <Row label="Kategori sampah" value={d.material && d.material !== 'UNKNOWN' && d.material !== 'OTHER' ? `Botol plastik ${d.material}` : 'Bukan botol plastik yang diterima'} />
         <Row label="Berat terukur" value={fmtWeight(d.weight_g)} />
+        <Row label="Poin" value={d.accepted ? `+${d.points}` : '0'} />
+        <Row label="Status" value={STATUS_LABEL[d.status] ?? d.status} />
+        <Row label="Jenis botol" value={bottleLabel({ ...d, product_name: d.products?.product_name })} />
         <Row label="Berat dihitung" value={d.weight_used_g != null ? fmtWeight(d.weight_used_g) : '-'} />
         <Row label="Volume" value={d.volume_ml ? fmtVolume(d.volume_ml) : '-'} />
         <Row label="Barcode" value={d.barcode_read ? `Terbaca (${d.barcode})` : 'Tidak terbaca (ukuran dari ToF)'} />
         <Row label="Faktor barcode" value={fmtDec(d.barcode_factor)} />
         <Row label="Pengali kampanye" value={`× ${fmtDec(d.campaign_multiplier)}`} />
-        <Row label="Status transaksi" value={STATUS_LABEL[d.status] ?? d.status} />
         {led ? <Row label="Saldo setelahnya" value={fmtInt(led.balance_after)} /> : null}
+        <Row label="ID transaksi" value={d.id} mono />
+        <Row label="ID lokal mesin" value={d.local_id} mono />
+        <Row label="ID sesi" value={d.session_id} mono />
       </Card>
       {d.accepted && d.weight_used_g != null && d.volume_ml ? (
         <Card style={{ marginTop: space.md }}>
-          <Text style={font.h3}>Cara poin dihitung (server)</Text>
+          <Text style={font.h3}>Cara poin dihitung</Text>
+          <Text style={[font.tiny, { marginTop: 2 }]}>Dihitung oleh server, bukan oleh HP atau mesin.</Text>
           <Text style={[font.small, { marginTop: 6, fontFamily: 'monospace' }]}>
             ({fmtDec(d.weight_used_g)} g × 1 + {fmtInt(d.volume_ml)} ml ÷ 100 × 2) × {fmtDec(d.barcode_factor)} × {fmtDec(d.campaign_multiplier)}
           </Text>

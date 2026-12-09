@@ -69,7 +69,7 @@ export function addDeposit(session: any, b: BottleSpec, createdAt: string, multi
     barcode_read: b.barcode_read, barcode_factor: ev.barcode_factor, campaign_multiplier: ev.campaign_multiplier, metal_detected: !!b.metal,
     accepted: ev.accepted, rejection_code: ev.rejection_code, rejection_reason: ev.rejection_reason, points: ev.points,
     status: ev.accepted ? 'success' : 'rejected', flagged: ev.flagged, flag_reason: ev.flag_reason, measured_at: createdAt, created_at: createdAt,
-    machines: { machine_name: m.machine_name, machine_code: m.machine_code },
+    machines: { machine_name: m.machine_name, machine_code: m.machine_code, location: m.location },
     products: b.barcode_read && prod ? { product_name: prod.product_name } : null,
   };
   deposits.push(d);

@@ -39,7 +39,7 @@ export function bottleLabel(d: { product_name?: string | null; volume_ml?: numbe
 }
 
 export const STATUS_LABEL: Record<string, string> = {
-  pending: 'Pending',
+  pending: 'Menunggu klaim',
   success: 'Berhasil',
   rejected: 'Ditolak',
   awaiting_sync: 'Menunggu sinkronisasi',

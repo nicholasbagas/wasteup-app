@@ -1,7 +1,8 @@
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { Button, Field, Screen, TopBar } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 import { useAuth, displayName } from '@/store/auth';

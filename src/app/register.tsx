@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Text } from 'react-native';
+import { Text } from '@/components/AppText';
 import { Banner, Button, Field, Screen, TopBar } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 import { colors, font, space } from '@/theme';

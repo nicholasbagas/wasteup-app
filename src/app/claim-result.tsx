@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React from 'react';
-import { Text } from 'react-native';
+import { Text } from '@/components/AppText';
 import { Banner, Button, Card, Screen, TopBar } from '@/components/ui';
 import { fmtInt } from '@/lib/format';
 import { colors, space } from '@/theme';
@@ -23,7 +23,7 @@ export default function ClaimResult() {
       ) : (
         <Banner tone="success" icon="checkmark-circle" text="Poin sudah masuk ke Wallet. QR klaim ini tidak bisa dipakai lagi." />
       )}
-      <Button title="Lihat Wallet" icon="wallet" onPress={() => router.replace('/wallet')} style={{ marginTop: space.md }} />
+      <Button title="Lihat poin saya" icon="wallet" onPress={() => router.replace('/points')} style={{ marginTop: space.md }} />
     </Screen>
   );
 }

@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { Card, Empty, Screen, TopBar } from '@/components/ui';
 import { fmtDateTime, fmtInt, LEDGER_LABEL } from '@/lib/format';
 import { supabase } from '@/lib/supabase';

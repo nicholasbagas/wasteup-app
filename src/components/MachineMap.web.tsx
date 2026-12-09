@@ -4,7 +4,8 @@
  * Di Android tetap memakai peta Leaflet + OpenStreetMap (MachineMap.tsx).
  */
 import React, { useState } from 'react';
-import { Pressable, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, View, type LayoutChangeEvent } from 'react-native';
+import { Text } from '@/components/AppText';
 import type { Machine } from '@/lib/types';
 import { colors } from '@/theme';
 

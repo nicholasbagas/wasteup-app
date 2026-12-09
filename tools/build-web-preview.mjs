@@ -8,11 +8,11 @@ const m = html.match(/<script src="(\/_expo\/static\/js\/web\/entry-[^"]+\.js)" 
 if (!m) throw new Error('entry bundle tidak ditemukan');
 let js = fs.readFileSync(path.join(dir, m[1]), 'utf8');
 const mime = { '.ttf': 'font/ttf', '.png': 'image/png' };
-// Hanya ikon Ionicons yang dipakai aplikasi; font ikon lain diarahkan ke data kosong agar tidak memuat apa pun.
+// Hanya Ionicons + Plus Jakarta Sans yang dipakai aplikasi; font lain diarahkan ke data kosong agar tidak memuat apa pun.
 js = js.replace(/"\/assets\/([^"]+)"/g, (all, rel) => {
   const f = path.join(dir, 'assets', rel);
   const ext = path.extname(f);
-  if (ext === '.ttf' && !/Ionicons/.test(rel)) return '"data:font/ttf;base64,"';
+  if (ext === '.ttf' && !/Ionicons|PlusJakartaSans/.test(rel)) return '"data:font/ttf;base64,"';
   if (!fs.existsSync(f)) return all;
   return `"data:${mime[ext] ?? 'application/octet-stream'};base64,${fs.readFileSync(f).toString('base64')}"`;
 });

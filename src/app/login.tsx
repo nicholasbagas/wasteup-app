@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { LogoFull } from '@/components/Logo';
 import { Banner, Button, Field, Screen } from '@/components/ui';
 import { isConfigured, UI_PREVIEW } from '@/lib/config';

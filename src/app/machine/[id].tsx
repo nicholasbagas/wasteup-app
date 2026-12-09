@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { Linking, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { BinIllustration } from '@/components/BinIllustration';
 import { Button, Card, Empty, Loading, Pill, Row, Screen, TopBar } from '@/components/ui';
 import { fmtDateTime, fmtInt } from '@/lib/format';

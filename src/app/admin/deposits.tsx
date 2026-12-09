@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { DepositRow } from '@/components/DepositRow';
 import { Card, Empty, Screen, TopBar } from '@/components/ui';
 import { supabase } from '@/lib/supabase';

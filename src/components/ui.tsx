@@ -1,10 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React from 'react';
-import {
-  ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
-  type TextInputProps, type ViewStyle, type StyleProp, RefreshControl,
-} from 'react-native';
+import { ActivityIndicator, Animated, Pressable, ScrollView, StyleSheet, TextInput, View, type TextInputProps, type ViewStyle, type StyleProp, RefreshControl } from 'react-native';
+import { FONT, Text } from '@/components/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, font, radius, shadow, space } from '@/theme';
 
@@ -75,7 +73,7 @@ export function Button({ title, onPress, variant = 'primary', icon, loading, dis
       style={({ pressed }) => [
         s.btn, { backgroundColor: bg, paddingVertical: big ? 18 : 14 },
         variant === 'ghost' && { borderWidth: 1, borderColor: colors.border },
-        (disabled || loading) && { opacity: 0.5 }, pressed && { opacity: 0.8 }, style,
+        (disabled || loading) && { opacity: 0.5 }, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }, style,
       ]}
     >
       {loading ? <ActivityIndicator color={fg} /> : (
@@ -98,7 +96,12 @@ export function Field(props: TextInputProps & { label: string; error?: string | 
         style={[s.input, error ? { borderColor: colors.danger } : null, style]}
         {...rest}
       />
-      {error ? <Text style={{ color: colors.danger, fontSize: 12, marginTop: 4 }}>{error}</Text> : null}
+      {error ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }} accessibilityRole="alert">
+          <Ionicons name="alert-circle" size={15} color={colors.danger} style={{ marginRight: 5 }} />
+          <Text style={{ color: colors.danger, fontSize: 13, flex: 1 }}>{error}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -120,7 +123,7 @@ export function SectionTitle({ title, action, onAction }: { title: string; actio
   return (
     <View style={s.section}>
       <Text style={font.h3}>{title}</Text>
-      {action ? <Pressable onPress={onAction} hitSlop={8}><Text style={{ color: colors.primary, fontWeight: '700' }}>{action}</Text></Pressable> : null}
+      {action ? <Pressable onPress={onAction} hitSlop={14} accessibilityRole="button"><Text style={{ color: colors.primary, fontWeight: '700' }}>{action}</Text></Pressable> : null}
     </View>
   );
 }
@@ -170,6 +173,35 @@ export function Banner({ tone, icon, text }: { tone: 'info' | 'warning' | 'dange
   );
 }
 
+/** Kerangka pemuatan: bentuk abu-abu berdenyut pelan di posisi konten yang akan muncul. */
+export function Skeleton({ width = '100%', height = 16, radius: r = 8, style }: { width?: number | `${number}%`; height?: number; radius?: number; style?: StyleProp<ViewStyle> }) {
+  const a = React.useRef(new Animated.Value(0.55)).current;
+  React.useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(a, { toValue: 1, duration: 650, useNativeDriver: true }),
+      Animated.timing(a, { toValue: 0.55, duration: 650, useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, []);
+  return <Animated.View accessibilityLabel="Memuat" style={[{ width, height, borderRadius: r, backgroundColor: '#E4E9E6', opacity: a }, style]} />;
+}
+
+/** Kerangka daftar transaksi (dipakai di Home, Riwayat, Saldo). */
+export function SkeletonList({ rows = 4 }: { rows?: number }) {
+  return (
+    <View>
+      {Array.from({ length: rows }, (_, i) => (
+        <View key={i} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 12 }}>
+          <Skeleton width={40} height={40} radius={20} />
+          <View style={{ flex: 1, gap: 6 }}><Skeleton width="70%" height={14} /><Skeleton width="45%" height={11} /></View>
+          <Skeleton width={44} height={16} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export function Loading() {
   return <View style={{ padding: space.xxl, alignItems: 'center' }}><ActivityIndicator color={colors.primary} size="large" /></View>;
 }
@@ -177,9 +209,9 @@ export function Loading() {
 const s = StyleSheet.create({
   topbar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, paddingVertical: space.md, gap: space.md, backgroundColor: colors.bg },
   backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center', ...shadow },
-  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, ...shadow },
-  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, paddingHorizontal: space.lg },
-  input: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.text },
+  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, ...shadow },
+  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, paddingHorizontal: space.lg, minHeight: 48 },
+  input: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: colors.text, minHeight: 48, fontFamily: FONT.regular },
   pill: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, alignSelf: 'flex-start' },
   section: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: space.xl, marginBottom: space.md },
   statIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center' },

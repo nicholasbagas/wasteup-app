@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { Banner, Card, Screen, SectionTitle, Stat, TopBar } from '@/components/ui';
 import { fmtInt } from '@/lib/format';
 import { supabase } from '@/lib/supabase';

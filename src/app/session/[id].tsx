@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Text, View } from 'react-native';
+import { Alert, Animated, View } from 'react-native';
+import { FONT, Text } from '@/components/AppText';
 import { DepositRow } from '@/components/DepositRow';
 import { PointsToast } from '@/components/PointsToast';
 import { Banner, Button, Card, Empty, Loading, Pill, Screen, SectionTitle, TopBar } from '@/components/ui';
@@ -130,7 +131,7 @@ export default function ActiveSession() {
             <DepositRow key={d.id} d={{ ...d, product_name: d.products?.product_name }} onPress={() => router.push({ pathname: '/transaction/[id]', params: { id: d.id } })} />
           )) : <Empty icon="water-outline" title="Tidak ada botol" />}
         </Card>
-        <Button title="Lihat Wallet" icon="wallet" onPress={() => router.replace('/wallet')} style={{ marginTop: space.lg }} />
+        <Button title="Lihat poin saya" icon="wallet" onPress={() => router.replace('/points')} style={{ marginTop: space.lg }} />
         <Button title="Kembali ke Home" variant="ghost" onPress={() => router.replace('/home')} style={{ marginTop: space.sm }} />
       </Screen>
     );
@@ -151,7 +152,7 @@ export default function ActiveSession() {
           <Text style={{ color: '#B9C4BE' }}>{machine?.machine_name ?? 'Mesin WasteUp'} · {machine?.machine_code}</Text>
           {machine?.location ? <Text style={{ color: '#8A958F', fontSize: 12 }}>{machine.location}</Text> : null}
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', marginTop: space.lg }}>
-            <Animated.Text style={{ color: colors.white, fontSize: 48, fontWeight: '900', transform: [{ scale: pulse }] }}>{fmtInt(session.total_points)}</Animated.Text>
+            <Animated.Text style={{ color: colors.white, fontSize: 48, fontFamily: FONT.extrabold, transform: [{ scale: pulse }] }}>{fmtInt(session.total_points)}</Animated.Text>
             <Text style={{ color: colors.white, fontSize: 16, fontWeight: '700', marginLeft: 6, marginBottom: 10 }}>poin sesi ini</Text>
           </View>
           <Text style={{ color: '#8A958F', fontSize: 12 }}>Poin dihitung dan dikonfirmasi oleh server WasteUp.</Text>

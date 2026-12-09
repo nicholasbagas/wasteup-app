@@ -1,5 +1,6 @@
 import React from 'react';
-import { Switch, Text, View } from 'react-native';
+import { Switch, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { Banner, Card, Screen, TopBar } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/store/auth';

@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { Animated, Text, View } from 'react-native';
+import { Animated, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { LogoFull } from '@/components/Logo';
 import { useAuth } from '@/store/auth';
 import { usePrefs } from '@/store/prefs';

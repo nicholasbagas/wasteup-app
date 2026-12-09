@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Switch, Text, View, Alert, Pressable } from 'react-native';
+import { Switch, View, Alert, Pressable } from 'react-native';
+import { Text } from '@/components/AppText';
 import { Banner, Button, Card, Field, Screen, SectionTitle, TopBar } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 import { colors, font, radius, space } from '@/theme';

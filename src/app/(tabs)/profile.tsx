@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React from 'react';
-import { Alert, Image, Pressable, Text, View } from 'react-native';
+import { Alert, Image, Pressable, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { Card, Pill, Screen, SectionTitle, Stat } from '@/components/ui';
 import { fmtDateTime, fmtInt, fmtWeight } from '@/lib/format';
 import { displayName, useAuth } from '@/store/auth';
