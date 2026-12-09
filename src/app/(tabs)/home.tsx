@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { Image, Linking, Pressable, Text, View } from 'react-native';
-import { MiniBin } from '@/components/BinIllustration';
+import { LogoMark } from '@/components/Logo';
 import { DepositRow } from '@/components/DepositRow';
 import { Banner, Card, Empty, Pill, Screen, SectionTitle, Stat } from '@/components/ui';
 import { fmtDateTime, fmtInt, fmtWeight } from '@/lib/format';
@@ -46,7 +46,7 @@ export default function Home() {
     <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await Promise.all([load(), useWallet.getState().load()]); setRefreshing(false); }}>
       {/* Header */}
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.lg }}>
-        <MiniBin size={36} />
+        <LogoMark size={40} />
         <View style={{ flex: 1, marginLeft: space.sm }}>
           <Text style={font.small}>Halo,</Text>
           <Text style={font.h2} numberOfLines={1}>{firstName(profile)} 👋</Text>

@@ -15,7 +15,7 @@ function mapHtml(machines: Machine[], me: { lat: number; lng: number } | null) {
 <body><div id="m"></div><script>
 var ms=${data}, me=${JSON.stringify(me)};
 var map=L.map('m',{zoomControl:true});
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,referrerPolicy:'origin',attribution:'© OpenStreetMap contributors'}).addTo(map);
 var b=[];
 ms.forEach(function(m){
   var c=!m.online?'#8A958F':(m.full?'#C8372D':'#11704A');
@@ -31,5 +31,5 @@ if(b.length>1)map.fitBounds(b,{padding:[40,40]});else if(b.length===1)map.setVie
 
 export function MachineMap({ machines, me, onSelect }: { machines: Machine[]; me: { lat: number; lng: number } | null; onSelect: (id: string) => void }) {
   const html = useMemo(() => mapHtml(machines, me), [machines, me]);
-  return <WebView originWhitelist={['*']} source={{ html }} onMessage={(e) => onSelect(e.nativeEvent.data)} />;
+  return <WebView originWhitelist={['*']} source={{ html, baseUrl: 'https://github.com/nicholasbagas/wasteup-app' }} onMessage={(e) => onSelect(e.nativeEvent.data)} />;
 }

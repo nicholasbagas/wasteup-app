@@ -3,7 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
 import { Platform, Text, View } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { installWebAlert, WebDialogHost } from '@/components/WebDialog';
 import { UI_PREVIEW } from '@/lib/config';
 import { useAuth } from '@/store/auth';
@@ -66,17 +66,31 @@ export default function RootLayout() {
 
 /** Di web: aplikasi ditampilkan dalam bingkai selebar HP + pita "Pratinjau UI". Di Android tidak mengubah apa pun. */
 function WebFrame({ children }: { children: React.ReactNode }) {
-  if (Platform.OS !== 'web') return <>{children}</>;
+  if (Platform.OS !== 'web') return <NativeFrame>{children}</NativeFrame>;
   return (
     <View style={{ flex: 1, backgroundColor: '#0B3B28', alignItems: 'center' }}>
       <View style={{ flex: 1, width: '100%', maxWidth: 440, backgroundColor: colors.bg, overflow: 'hidden' }}>
         {UI_PREVIEW ? (
           <View style={{ backgroundColor: '#F2C14E', paddingVertical: 5, paddingHorizontal: 12 }} accessibilityRole="text">
-            <Text style={{ fontSize: 11, fontWeight: '800', color: '#3A2A00', textAlign: 'center' }}>PRATINJAU UI · data contoh, bukan transaksi nyata · tanpa server</Text>
+            <Text style={{ fontSize: 11, fontWeight: '800', color: '#3A2A00', textAlign: 'center' }}>PRATINJAU UI · data contoh, bukan transaksi nyata</Text>
           </View>
         ) : null}
         <View style={{ flex: 1 }}>{children}</View>
       </View>
+    </View>
+  );
+}
+
+/** Di Android: hanya pada build Pratinjau UI, pita kuning di bawah status bar agar data contoh tidak tertukar dengan data asli. */
+function NativeFrame({ children }: { children: React.ReactNode }) {
+  const insets = useSafeAreaInsets();
+  if (!UI_PREVIEW) return <>{children}</>;
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ backgroundColor: '#F2C14E', paddingTop: insets.top + 3, paddingBottom: 4, paddingHorizontal: 12 }}>
+        <Text style={{ fontSize: 11, fontWeight: '800', color: '#3A2A00', textAlign: 'center' }}>PRATINJAU UI · data contoh, bukan transaksi nyata</Text>
+      </View>
+      <View style={{ flex: 1 }}>{children}</View>
     </View>
   );
 }

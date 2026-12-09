@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { MiniBin } from '@/components/BinIllustration';
+import { LogoFull } from '@/components/Logo';
 import { Banner, Button, Field, Screen } from '@/components/ui';
 import { isConfigured, UI_PREVIEW } from '@/lib/config';
 import { supabase } from '@/lib/supabase';
@@ -27,9 +27,9 @@ export default function Login() {
 
   return (
     <Screen bg={colors.white}>
-      <View style={{ alignItems: 'center', marginTop: space.xl, marginBottom: space.xl }}>
-        <MiniBin size={72} />
-        <Text style={[font.h1, { marginTop: space.md }]}>Masuk ke WasteUp</Text>
+      <View style={{ alignItems: 'center', marginTop: space.lg, marginBottom: space.xl }}>
+        <LogoFull width={170} />
+        <Text style={[font.h2, { marginTop: space.md }]}>Masuk ke akunmu</Text>
         <Text style={font.small}>Your Waste, Your Value.</Text>
       </View>
       {UI_PREVIEW ? (

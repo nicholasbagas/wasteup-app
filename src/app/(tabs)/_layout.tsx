@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, shadow } from '@/theme';
 
 function ScanButton() {
@@ -11,7 +12,7 @@ function ScanButton() {
       accessibilityRole="button"
       accessibilityLabel="Scan mesin"
       onPress={() => router.push('/scanner')}
-      style={{ top: -18, alignItems: 'center', justifyContent: 'center', flex: 1 }}
+      style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-start', marginTop: -22 }}
     >
       <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: colors.white, ...shadow }}>
         <Ionicons name="scan" size={30} color={colors.white} />
@@ -22,13 +23,17 @@ function ScanButton() {
 }
 
 export default function TabsLayout() {
+  // Android SDK 58 selalu edge-to-edge: tab bar harus memberi ruang untuk bar navigasi/gestur sistem,
+  // kalau tidak ikon & label tertutup atau terpotong.
+  const insets = useSafeAreaInsets();
+  const bottom = Math.max(insets.bottom, 8);
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textFaint,
-        tabBarStyle: { height: 66, paddingBottom: 8, paddingTop: 6, borderTopColor: colors.border },
+        tabBarStyle: { height: 58 + bottom, paddingBottom: bottom, paddingTop: 6, borderTopColor: colors.border, overflow: 'visible' },
         tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
       }}
     >

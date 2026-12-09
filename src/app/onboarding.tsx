@@ -16,7 +16,7 @@ const PAGES = [
 ];
 
 export default function Onboarding() {
-  const { width: winW } = useWindowDimensions();
+  const { width: winW, height: winH } = useWindowDimensions();
   // Di web aplikasi tampil dalam bingkai maks. 440 px (lihat _layout.tsx).
   const width = Platform.OS === 'web' ? Math.min(winW, 440) : winW;
   const [i, setI] = useState(0);
@@ -28,7 +28,12 @@ export default function Onboarding() {
     setPrefs({ onboardingDone: true });
     router.replace(session ? '/home' : '/login');
   };
-  const next = () => (i < PAGES.length - 1 ? list.current?.scrollToIndex({ index: i + 1 }) : finish());
+  const next = () => {
+    if (i >= PAGES.length - 1) return finish();
+    // Di Android, scroll terprogram tidak selalu memicu onMomentumScrollEnd: indeks diperbarui langsung.
+    setI(i + 1);
+    list.current?.scrollToOffset({ offset: (i + 1) * width, animated: true });
+  };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }}>
@@ -42,10 +47,11 @@ export default function Onboarding() {
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         keyExtractor={(p) => p.title}
+        getItemLayout={(_, index) => ({ length: width, offset: width * index, index })}
         onMomentumScrollEnd={(e) => setI(Math.round(e.nativeEvent.contentOffset.x / width))}
         renderItem={({ item, index }) => (
           <View style={{ width, paddingHorizontal: space.xl, alignItems: 'center' }}>
-            <View style={{ height: 300, justifyContent: 'center' }}>
+            <View style={{ height: Math.min(300, winH * 0.38), justifyContent: 'center' }}>
               {index === 0 ? <BinIllustration width={190} /> : (
                 <View style={{ width: 180, height: 180, borderRadius: 90, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center' }}>
                   <Ionicons name={item.icon} size={88} color={colors.primary} />
