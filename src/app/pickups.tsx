@@ -6,7 +6,7 @@ import { Text } from '@/components/AppText';
 import { PillButton } from '@/components/Brand';
 import { Card, Empty, Screen, SkeletonList, TopBar } from '@/components/ui';
 import { fmtDateTime } from '@/lib/format';
-import { categoryLabel, fmtKg, PICKUP_STATUS } from '@/lib/pickup';
+import { fmtKg, PICKUP_STATUS } from '@/lib/pickup';
 import { supabase } from '@/lib/supabase';
 import type { PickupRequest } from '@/lib/types';
 import { colors, font, radius, space } from '@/theme';
@@ -32,7 +32,7 @@ export default function Pickups() {
             </View>
             <View style={{ flex: 1, marginLeft: space.md }}>
               <Text style={[font.body, { fontWeight: '700' }]}>#{p.code}</Text>
-              <Text style={font.tiny}>{categoryLabel(p.category)} · {p.status === 'ready' ? `${fmtKg(p.verified_weight_kg)} terverifikasi` : `perkiraan ${fmtKg(p.est_weight_kg)}`}</Text>
+              <Text style={font.tiny}>Botol plastik · {p.status === 'ready' ? `${fmtKg(p.verified_weight_kg)} terverifikasi` : `perkiraan ${fmtKg(p.est_weight_kg)}`}</Text>
               <Text style={font.tiny}>{fmtDateTime(p.created_at)}</Text>
             </View>
             <View style={{ borderRadius: radius.pill, backgroundColor: st.bg, paddingHorizontal: 10, paddingVertical: 3 }}>

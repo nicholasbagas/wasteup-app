@@ -1,5 +1,6 @@
--- WasteUp — Waste Pickup (penjemputan sampah daur ulang ke alamat pengguna).
+-- WasteUp — Waste Pickup (penjemputan botol plastik ke alamat pengguna).
 -- Prinsip:
+--   * Sesuai ketentuan WasteUp: HANYA botol plastik PET/HDPE. Tidak ada kategori lain (kertas, kardus, dll.).
 --   * Pengguna hanya bisa MENGAJUKAN dan MEMBATALKAN (selama belum ditugaskan) lewat fungsi server.
 --     Status lain hanya diubah administrator/petugas lewat fungsi admin_* (dicek is_admin()).
 --   * Tidak ada pelacakan GPS: estimasi 1–3 hari kerja, petugas menghubungi pengguna sebelum datang.
@@ -13,7 +14,6 @@ create table public.pickup_requests (
   id                 uuid primary key default gen_random_uuid(),
   code               text not null unique,
   user_id            uuid not null references auth.users (id) on delete cascade,
-  category           text not null check (category in ('plastic_bottle','paper')),
   est_weight_kg      numeric(5,1) not null check (est_weight_kg between 1 and 100),
   address            text not null check (char_length(address) between 10 and 200),
   address_note       text check (char_length(address_note) <= 120),
@@ -22,7 +22,6 @@ create table public.pickup_requests (
   status             text not null default 'waiting' check (status in ('waiting','assigned','ready','cancelled')),
   officer_name       text check (char_length(officer_name) <= 60),
   verified_weight_kg numeric(6,2) check (verified_weight_kg is null or verified_weight_kg > 0),
-  verified_category  text check (verified_category in ('plastic_bottle','paper')),
   officer_note       text check (char_length(officer_note) <= 300),
   cancel_reason      text check (char_length(cancel_reason) <= 300),
   cancelled_by       text check (cancelled_by in ('user','admin')),
@@ -39,7 +38,7 @@ create index pickup_requests_status_idx on public.pickup_requests (status, creat
 -- ---------------------------------------------------------------------------
 -- Pengguna: ajukan & batalkan
 -- ---------------------------------------------------------------------------
-create or replace function public.create_pickup_request(p_category text, p_est_weight_kg numeric, p_address text,
+create or replace function public.create_pickup_request(p_est_weight_kg numeric, p_address text,
   p_phone text, p_time_slot text, p_address_note text default null)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare
@@ -53,9 +52,6 @@ declare
 begin
   if v_uid is null then
     return jsonb_build_object('ok', false, 'code', 'UNAUTHENTICATED', 'message', 'Silakan masuk dulu.');
-  end if;
-  if p_category is null or p_category not in ('plastic_bottle','paper') then
-    return jsonb_build_object('ok', false, 'code', 'INVALID_CATEGORY', 'message', 'Pilih kategori sampah.');
   end if;
   if v_w < 1 or v_w > 100 then
     return jsonb_build_object('ok', false, 'code', 'INVALID_WEIGHT', 'message', 'Perkiraan berat harus 1–100 kg.');
@@ -80,8 +76,8 @@ begin
     return jsonb_build_object('ok', false, 'code', 'TOO_MANY_ACTIVE', 'message', 'Masih ada 2 penjemputan yang belum selesai. Tunggu sampai dijemput dulu.');
   end if;
   v_code := 'WP-' || to_char(now() at time zone 'Asia/Jakarta', 'YYYYMMDD') || lpad(nextval('public.pickup_code_seq')::text, 4, '0');
-  insert into public.pickup_requests (id, code, user_id, category, est_weight_kg, address, address_note, phone, time_slot)
-  values (v_id, v_code, v_uid, p_category, v_w, v_addr, v_note, v_phone, p_time_slot);
+  insert into public.pickup_requests (id, code, user_id, est_weight_kg, address, address_note, phone, time_slot)
+  values (v_id, v_code, v_uid, v_w, v_addr, v_note, v_phone, p_time_slot);
   return jsonb_build_object('ok', true, 'pickup_id', v_id, 'code', v_code, 'status', 'waiting');
 end $$;
 
@@ -131,7 +127,7 @@ begin
   return jsonb_build_object('ok', true, 'status', 'assigned');
 end $$;
 
-create or replace function public.admin_complete_pickup(p_id uuid, p_weight_kg numeric, p_category text, p_note text default null)
+create or replace function public.admin_complete_pickup(p_id uuid, p_weight_kg numeric, p_note text default null)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare x public.pickup_requests%rowtype; v_w numeric := round(coalesce(p_weight_kg, 0), 2);
 begin
@@ -141,9 +137,6 @@ begin
   if v_w <= 0 or v_w > 500 then
     return jsonb_build_object('ok', false, 'code', 'INVALID_WEIGHT', 'message', 'Berat hasil timbang harus 0,01–500 kg.');
   end if;
-  if p_category is null or p_category not in ('plastic_bottle','paper') then
-    return jsonb_build_object('ok', false, 'code', 'INVALID_CATEGORY', 'message', 'Pilih kategori hasil verifikasi.');
-  end if;
   select * into x from public.pickup_requests where id = p_id for update;
   if not found then
     return jsonb_build_object('ok', false, 'code', 'NOT_FOUND', 'message', 'Penjemputan tidak ditemukan.');
@@ -152,12 +145,12 @@ begin
     return jsonb_build_object('ok', false, 'code', 'NOT_ASSIGNED', 'message',
       case when x.status = 'waiting' then 'Tugaskan petugas dulu sebelum verifikasi.' else 'Penjemputan ini sudah selesai atau dibatalkan.' end);
   end if;
-  update public.pickup_requests set status = 'ready', verified_weight_kg = v_w, verified_category = p_category,
+  update public.pickup_requests set status = 'ready', verified_weight_kg = v_w,
     officer_note = nullif(left(trim(coalesce(p_note, '')), 300), ''), picked_up_at = now(), processed_by = auth.uid(), updated_at = now()
   where id = p_id;
   insert into public.admin_audit_log (admin_id, action, target_table, target_id, target_user, reason, details)
   values (auth.uid(), 'complete_pickup', 'pickup_requests', p_id, x.user_id, 'verifikasi lapangan',
-    jsonb_build_object('code', x.code, 'est_kg', x.est_weight_kg, 'verified_kg', v_w, 'category', p_category));
+    jsonb_build_object('code', x.code, 'est_kg', x.est_weight_kg, 'verified_kg', v_w));
   return jsonb_build_object('ok', true, 'status', 'ready', 'verified_weight_kg', v_w);
 end $$;
 
@@ -198,13 +191,13 @@ grant select on public.pickup_requests to authenticated;
 grant all on public.pickup_requests to service_role;
 revoke all on sequence public.pickup_code_seq from anon, authenticated;
 
-revoke execute on function public.create_pickup_request(text, numeric, text, text, text, text) from public, anon;
+revoke execute on function public.create_pickup_request(numeric, text, text, text, text) from public, anon;
 revoke execute on function public.cancel_pickup_request(uuid, text) from public, anon;
 revoke execute on function public.admin_assign_pickup(uuid, text) from public, anon;
-revoke execute on function public.admin_complete_pickup(uuid, numeric, text, text) from public, anon;
+revoke execute on function public.admin_complete_pickup(uuid, numeric, text) from public, anon;
 revoke execute on function public.admin_cancel_pickup(uuid, text) from public, anon;
-grant execute on function public.create_pickup_request(text, numeric, text, text, text, text), public.cancel_pickup_request(uuid, text),
-  public.admin_assign_pickup(uuid, text), public.admin_complete_pickup(uuid, numeric, text, text),
+grant execute on function public.create_pickup_request(numeric, text, text, text, text), public.cancel_pickup_request(uuid, text),
+  public.admin_assign_pickup(uuid, text), public.admin_complete_pickup(uuid, numeric, text),
   public.admin_cancel_pickup(uuid, text) to authenticated, service_role;
 
 do $$ begin

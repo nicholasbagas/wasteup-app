@@ -177,7 +177,7 @@ export default function Home() {
               <Text style={{ color: colors.goldLight, fontSize: 11, fontWeight: '800' }}>BARU</Text>
             </View>
           </View>
-          <Text style={font.tiny}>Banyak botol atau kardus? Petugas kami jemput ke alamatmu.</Text>
+          <Text style={font.tiny}>Banyak botol plastik? Petugas kami jemput ke alamatmu.</Text>
         </View>
         <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
       </Card>

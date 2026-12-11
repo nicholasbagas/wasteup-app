@@ -5,9 +5,9 @@ import { Text } from '@/components/AppText';
 import { FilterChip } from '@/components/Brand';
 import { Banner, Button, Card, Empty, Field, Screen, TopBar } from '@/components/ui';
 import { fmtDateTime } from '@/lib/format';
-import { categoryLabel, fmtKg, PICKUP_CATEGORIES, PICKUP_STATUS, slotLabel } from '@/lib/pickup';
+import { fmtKg, PICKUP_STATUS, slotLabel } from '@/lib/pickup';
 import { supabase } from '@/lib/supabase';
-import type { PickupCategory, PickupRequest, PickupStatus } from '@/lib/types';
+import type { PickupRequest, PickupStatus } from '@/lib/types';
 import { colors, font, radius, space } from '@/theme';
 
 const FILTERS: { k: PickupStatus; label: string }[] = [
@@ -24,7 +24,6 @@ export default function AdminPickups() {
   const [open, setOpen] = useState<string | null>(null);
   const [officer, setOfficer] = useState('');
   const [weight, setWeight] = useState('');
-  const [cat, setCat] = useState<PickupCategory>('plastic_bottle');
   const [note, setNote] = useState('');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -36,7 +35,7 @@ export default function AdminPickups() {
 
   const openRow = (p: PickupRequest) => {
     setOpen(open === p.id ? null : p.id);
-    setOfficer(p.officer_name ?? ''); setWeight(''); setCat(p.category); setNote(''); setReason('');
+    setOfficer(p.officer_name ?? ''); setWeight(''); setNote(''); setReason('');
   };
   const run = async (fn: string, args: Record<string, unknown>) => {
     setBusy(true);
@@ -64,7 +63,7 @@ export default function AdminPickups() {
               <View style={{ flex: 1 }}>
                 <Text selectable style={[font.body, { fontWeight: '700' }]}>#{p.code}</Text>
                 <Text style={font.tiny}>{fmtDateTime(p.created_at)} · {slotLabel(p.time_slot)}</Text>
-                <Text style={{ color: colors.text, fontSize: 13, marginTop: 4 }}>{categoryLabel(p.category)} · perkiraan {fmtKg(p.est_weight_kg)}{p.verified_weight_kg ? ` · timbang ${fmtKg(p.verified_weight_kg)}` : ''}</Text>
+                <Text style={{ color: colors.text, fontSize: 13, marginTop: 4 }}>Botol plastik · perkiraan {fmtKg(p.est_weight_kg)}{p.verified_weight_kg ? ` · timbang ${fmtKg(p.verified_weight_kg)}` : ''}</Text>
                 <Text selectable style={{ color: colors.text, fontSize: 13 }}>{p.address}{p.address_note ? ` (${p.address_note})` : ''}</Text>
                 <Text selectable style={{ color: colors.text, fontSize: 13 }}>HP {p.phone}{p.officer_name ? ` · Petugas ${p.officer_name}` : ''}</Text>
                 {p.cancel_reason ? <Text style={font.tiny}>Alasan batal: {p.cancel_reason}</Text> : null}
@@ -82,13 +81,10 @@ export default function AdminPickups() {
                 ) : null}
                 {p.status === 'assigned' ? (
                   <View style={{ marginTop: space.md }}>
-                    <Text style={[font.small, { marginBottom: space.sm }]}>Verifikasi lapangan (setelah ditimbang di lokasi):</Text>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.sm }}>
-                      {PICKUP_CATEGORIES.map((c) => <FilterChip key={c.k} label={c.short} on={cat === c.k} onPress={() => setCat(c.k)} />)}
-                    </View>
+                    <Text style={[font.small, { marginBottom: space.sm }]}>Verifikasi lapangan: pastikan isinya botol plastik, timbang di lokasi, lalu isi beratnya.</Text>
                     <Field label="Berat hasil timbang (kg)" value={weight} onChangeText={setWeight} keyboardType="decimal-pad" placeholder="8,4" />
                     <Field label="Catatan petugas (opsional)" value={note} onChangeText={setNote} placeholder="mis. botol bersih, sudah dipilah" />
-                    <Button title="Tandai READY" icon="checkmark-done" onPress={() => run('admin_complete_pickup', { p_id: p.id, p_weight_kg: kg, p_category: cat, p_note: note })}
+                    <Button title="Tandai READY" icon="checkmark-done" onPress={() => run('admin_complete_pickup', { p_id: p.id, p_weight_kg: kg, p_note: note })}
                       loading={busy} disabled={!(kg > 0 && kg <= 500)} />
                   </View>
                 ) : null}

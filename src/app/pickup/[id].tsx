@@ -8,7 +8,7 @@ import { PillButton } from '@/components/Brand';
 import { GlowPulse, PopIn } from '@/components/Celebrate';
 import { Banner, Card, Loading, Screen, TopBar } from '@/components/ui';
 import { fmtDateTime } from '@/lib/format';
-import { categoryLabel, fmtKg, PICKUP_GOLD, PICKUP_GREEN, PICKUP_STATUS, pickupSteps, slotLabel, SLA_TEXT, weightHint } from '@/lib/pickup';
+import { fmtKg, PICKUP_GOLD, PICKUP_GREEN, PICKUP_ITEM, PICKUP_STATUS, pickupSteps, slotLabel, SLA_TEXT, weightHint } from '@/lib/pickup';
 import { supabase } from '@/lib/supabase';
 import type { PickupRequest } from '@/lib/types';
 import { colors, font, radius, space } from '@/theme';
@@ -50,7 +50,7 @@ export default function PickupStatus() {
     load();
   };
 
-  const back = () => (isNew ? router.replace('/home') : router.back());
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/pickup'));
   if (!p) return <Screen><TopBar title="Status Penjemputan" onBack={back} />{missing ? <Banner tone="danger" icon="alert-circle" text="Penjemputan tidak ditemukan." /> : <Loading />}</Screen>;
 
   const st = PICKUP_STATUS[p.status];
@@ -150,8 +150,9 @@ export default function PickupStatus() {
           <Row k="Diajukan" v={fmtDateTime(p.created_at)} />
           <Row k="Petugas ditugaskan" v={fmtDateTime(p.assigned_at)} />
           <Row k="Dijemput & diverifikasi" v={fmtDateTime(p.picked_up_at)} />
-          <Row k="Perkiraan awal" v={`${fmtKg(p.est_weight_kg)} · ${categoryLabel(p.category)}`} />
-          <Row k="Hasil timbang" v={`${fmtKg(p.verified_weight_kg)} · ${categoryLabel(p.verified_category ?? p.category)}`} />
+          <Row k="Jenis" v={PICKUP_ITEM} />
+          <Row k="Perkiraan awal" v={weightHint(Number(p.est_weight_kg))} />
+          <Row k="Hasil timbang" v={fmtKg(p.verified_weight_kg)} />
           <Row k="Kontak" v={p.phone} />
           {p.officer_note ? <Text style={[font.small, { marginTop: space.sm }]}>Catatan petugas: {p.officer_note}</Text> : null}
         </Card>
@@ -188,7 +189,7 @@ function Summary({ p }: { p: PickupRequest }) {
       {ready ? (
         <>
           <Row k="ID Transaksi" v={`#${p.code}`} />
-          <Row k="Kategori" v={categoryLabel(p.verified_category ?? p.category)} />
+          <Row k="Jenis" v={PICKUP_ITEM} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 5 }}>
             <Text style={font.small}>Berat Terverifikasi</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -205,8 +206,8 @@ function Summary({ p }: { p: PickupRequest }) {
       ) : (
         <>
           <Text style={[font.body, { fontWeight: '700', marginBottom: space.xs }]}>Ringkasan Penjemputan</Text>
-          <Row k="Kategori" v={categoryLabel(p.category)} />
-          <Row k="Estimasi" v={weightHint(p.category, Number(p.est_weight_kg))} />
+          <Row k="Jenis" v={PICKUP_ITEM} />
+          <Row k="Estimasi" v={weightHint(Number(p.est_weight_kg))} />
           <Row k="Tanggal" v={fmtDateTime(p.created_at)} />
           <Row k="Waktu" v={slotLabel(p.time_slot)} />
           <Row k="Lokasi" v={p.address + (p.address_note ? ` (${p.address_note})` : '')} />

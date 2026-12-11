@@ -54,7 +54,24 @@ const st = StyleSheet.create({
   },
   scanBtn: { width: 62, height: 62, borderRadius: 31, alignItems: 'center', justifyContent: 'center' },
   scanLabel: { fontSize: 11, color: colors.gold, fontFamily: FONT.bold, marginTop: -3 },
+  // Tab Pickup: ikon truk di "pil" hijau terisi, agar menonjol di antara ikon garis lainnya (tetap di bawah Scan).
+  pickPill: {
+    width: 48, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.primaryDark, borderWidth: 1, borderColor: colors.primary,
+  },
+  pickPillOn: {
+    backgroundColor: colors.primary, borderColor: colors.secondary,
+    shadowColor: colors.primary, shadowOpacity: 0.55, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 6,
+  },
 });
+
+function PickupIcon({ focused }: { focused: boolean }) {
+  return (
+    <View style={[st.pickPill, focused && st.pickPillOn]}>
+      <Ionicons name={focused ? 'car' : 'car-outline'} size={19} color={colors.white} />
+    </View>
+  );
+}
 
 export default function TabsLayout() {
   // Android SDK 58 selalu edge-to-edge: tab bar harus memberi ruang untuk bar navigasi/gestur sistem.
@@ -79,7 +96,12 @@ export default function TabsLayout() {
       } as any}
     >
       <Tabs.Screen name="home" options={{ title: 'Beranda', tabBarIcon: icon('home', 'home-outline') }} />
-      <Tabs.Screen name="history" options={{ title: 'Aktivitas', tabBarIcon: icon('trophy', 'trophy-outline') }} />
+      <Tabs.Screen name="pickup" options={{
+        title: 'Pickup', tabBarAccessibilityLabel: 'Waste Pickup, jemput botol plastik',
+        tabBarIcon: ({ focused }: { focused: boolean }) => <PickupIcon focused={focused} />,
+        tabBarActiveTintColor: colors.secondary, tabBarInactiveTintColor: colors.secondary,
+        tabBarLabelStyle: { fontSize: 11, fontFamily: FONT.bold },
+      } as any} />
       <Tabs.Screen name="scan" options={{ title: 'Scan', tabBarButton: () => <ScanTab /> }} />
       <Tabs.Screen name="reward" options={{ title: 'Reward', tabBarIcon: icon('gift', 'gift-outline') }} />
       <Tabs.Screen name="profile" options={{ title: 'Profil', tabBarIcon: icon('person', 'person-outline') }} />

@@ -5,7 +5,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { FilterChip } from '@/components/Brand';
 import { DepositRow } from '@/components/DepositRow';
-import { Button, Card, Empty, Screen, SkeletonList } from '@/components/ui';
+import { Button, Card, Empty, Screen, SkeletonList, TopBar } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 import type { Deposit } from '@/lib/types';
 import { useWallet } from '@/store/wallet';
@@ -41,14 +41,12 @@ export default function History() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(0); setRefreshing(false); }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.lg }}>
-        <Text style={[font.h2, { flex: 1 }]} accessibilityRole="header">Riwayat Transaksi</Text>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/points')} hitSlop={8}
-          style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, minHeight: 40, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borderHi }}>
-          <Ionicons name="wallet-outline" size={16} color={colors.gold} />
-          <Text style={{ color: colors.text, fontWeight: '600', marginLeft: 6 }}>Point Wallet</Text>
+      <TopBar title="Riwayat Transaksi" right={
+        <Pressable accessibilityRole="button" accessibilityLabel="Point Wallet" onPress={() => router.push('/points')} hitSlop={8}
+          style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.borderHi }}>
+          <Ionicons name="wallet-outline" size={18} color={colors.gold} />
         </Pressable>
-      </View>
+      } />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: space.lg, flexGrow: 0 }}>
         {FILTERS.map((f) => <FilterChip key={f.k} label={f.label} on={filter === f.k} onPress={() => { setFilter(f.k); setLoaded(false); load(0, f.k); }} />)}
       </ScrollView>

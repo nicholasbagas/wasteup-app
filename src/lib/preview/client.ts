@@ -169,7 +169,6 @@ async function rpc(name: string, args: any = {}) {
       const addr = String(args.p_address ?? '').trim();
       const note = String(args.p_address_note ?? '').trim() || null;
       const phone = String(args.p_phone ?? '').trim().replace(/[\s-]/g, '').replace(/^\+62/, '0').replace(/^62/, '0');
-      if (!['plastic_bottle', 'paper'].includes(args.p_category)) return no('INVALID_CATEGORY', 'Pilih kategori sampah.');
       if (!(w >= 1 && w <= 100)) return no('INVALID_WEIGHT', 'Perkiraan berat harus 1–100 kg.');
       if (addr.length < 10 || addr.length > 200) return no('INVALID_ADDRESS', 'Tulis alamat lengkap (minimal 10 karakter).');
       if (note && note.length > 120) return no('INVALID_ADDRESS', 'Patokan alamat maksimal 120 karakter.');
@@ -181,8 +180,8 @@ async function rpc(name: string, args: any = {}) {
       const id = D.uid('pck');
       const code = D.nextPickupCode();
       D.pickups.push({
-        id, code, user_id: D.PREVIEW_USER_ID, category: args.p_category, est_weight_kg: w, address: addr, address_note: note, phone,
-        time_slot: args.p_time_slot, status: 'waiting', officer_name: null, verified_weight_kg: null, verified_category: null, officer_note: null,
+        id, code, user_id: D.PREVIEW_USER_ID, est_weight_kg: w, address: addr, address_note: note, phone,
+        time_slot: args.p_time_slot, status: 'waiting', officer_name: null, verified_weight_kg: null, officer_note: null,
         cancel_reason: null, cancelled_by: null, assigned_at: null, picked_up_at: null, cancelled_at: null, created_at: at, updated_at: at,
       });
       emit('pickup_requests');
@@ -212,12 +211,11 @@ async function rpc(name: string, args: any = {}) {
     case 'admin_complete_pickup': {
       const w = Math.round(Number(args.p_weight_kg ?? 0) * 100) / 100;
       if (!(w > 0 && w <= 500)) return { data: { ok: false, code: 'INVALID_WEIGHT', message: 'Berat hasil timbang harus 0,01–500 kg.' }, error: null };
-      if (!['plastic_bottle', 'paper'].includes(args.p_category)) return { data: { ok: false, code: 'INVALID_CATEGORY', message: 'Pilih kategori hasil verifikasi.' }, error: null };
       const x = D.pickups.find((y) => y.id === args.p_id);
       if (!x) return { data: { ok: false, code: 'NOT_FOUND', message: 'Penjemputan tidak ditemukan.' }, error: null };
       if (x.status !== 'assigned') return { data: { ok: false, code: 'NOT_ASSIGNED', message: x.status === 'waiting' ? 'Tugaskan petugas dulu sebelum verifikasi.' : 'Penjemputan ini sudah selesai atau dibatalkan.' }, error: null };
       const at = new Date().toISOString();
-      Object.assign(x, { status: 'ready', verified_weight_kg: w, verified_category: args.p_category, officer_note: String(args.p_note ?? '').trim() || null, picked_up_at: at, updated_at: at });
+      Object.assign(x, { status: 'ready', verified_weight_kg: w, officer_note: String(args.p_note ?? '').trim() || null, picked_up_at: at, updated_at: at });
       D.audit.push({ id: D.uid('aud'), admin_id: D.PREVIEW_USER_ID, action: 'complete_pickup', target_table: 'pickup_requests', target_id: x.id, target_user: x.user_id, reason: 'verifikasi lapangan', created_at: at });
       emit('pickup_requests');
       return { data: { ok: true, status: 'ready', verified_weight_kg: w }, error: null };

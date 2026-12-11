@@ -183,9 +183,9 @@ export function nextPickupCode(at = new Date()) {
 (() => {
   const created = ago(60 * 24 * 3);
   pickups.push({
-    id: uid('pck'), code: nextPickupCode(new Date(created)), user_id: PREVIEW_USER_ID, category: 'plastic_bottle', est_weight_kg: 8,
+    id: uid('pck'), code: nextPickupCode(new Date(created)), user_id: PREVIEW_USER_ID, est_weight_kg: 8,
     address: 'Jl. Contoh Raya No. 12, Surabaya (contoh)', address_note: 'pagar hijau', phone: '081234567890', time_slot: 'morning',
-    status: 'ready', officer_name: 'Petugas Contoh', verified_weight_kg: 8.4, verified_category: 'plastic_bottle',
+    status: 'ready', officer_name: 'Petugas Contoh', verified_weight_kg: 8.4,
     officer_note: 'Botol bersih, sudah dipilah (contoh)', cancel_reason: null, cancelled_by: null,
     assigned_at: ago(60 * 24 * 2.5), picked_up_at: ago(60 * 24 * 2), cancelled_at: null, created_at: created, updated_at: ago(60 * 24 * 2),
   });

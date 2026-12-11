@@ -47,6 +47,8 @@ export default function Profile() {
       </View>
       <SectionTitle title="Akun" />
       <Card style={{ paddingVertical: 0 }}>
+        <Item icon="trophy-outline" label="Riwayat aktivitas" onPress={() => router.push('/history')} />
+        <Item icon="car-outline" label="Riwayat penjemputan" onPress={() => router.push('/pickups')} />
         <Item icon="create-outline" label="Ubah profil" onPress={() => router.push('/profile-edit')} />
         <Item icon="notifications-outline" label="Pengaturan notifikasi" onPress={() => router.push('/settings')} />
         <Item icon="information-circle-outline" label="Cara kerja mesin" onPress={() => router.push('/how-it-works')} />
