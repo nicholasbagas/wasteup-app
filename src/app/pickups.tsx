@@ -32,7 +32,7 @@ export default function Pickups() {
             </View>
             <View style={{ flex: 1, marginLeft: space.md }}>
               <Text style={[font.body, { fontWeight: '700' }]}>#{p.code}</Text>
-              <Text style={font.tiny}>Botol plastik · {p.status === 'ready' ? `${fmtKg(p.verified_weight_kg)} terverifikasi` : `perkiraan ${fmtKg(p.est_weight_kg)}`}</Text>
+              <Text style={font.tiny}>Botol plastik · {p.status === 'ready' ? `${fmtKg(p.verified_weight_kg)} ditimbang petugas` : p.status === 'cancelled' ? 'dibatalkan' : 'menunggu ditimbang'}</Text>
               <Text style={font.tiny}>{fmtDateTime(p.created_at)}</Text>
             </View>
             <View style={{ borderRadius: radius.pill, backgroundColor: st.bg, paddingHorizontal: 10, paddingVertical: 3 }}>

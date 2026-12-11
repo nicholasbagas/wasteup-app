@@ -248,11 +248,9 @@ async function rpc(name: string, args: any = {}) {
     // ----- Waste Pickup: aturan sama dengan supabase/migrations/20261209030000_pickups.sql -----
     case 'create_pickup_request': {
       const no = (code: string, message: string) => ({ data: { ok: false, code, message }, error: null });
-      const w = Math.round(Number(args.p_est_weight_kg ?? 0) * 10) / 10;
       const addr = String(args.p_address ?? '').trim();
       const note = String(args.p_address_note ?? '').trim() || null;
       const phone = String(args.p_phone ?? '').trim().replace(/[\s-]/g, '').replace(/^\+62/, '0').replace(/^62/, '0');
-      if (!(w >= 1 && w <= 100)) return no('INVALID_WEIGHT', 'Perkiraan berat harus 1–100 kg.');
       if (addr.length < 10 || addr.length > 200) return no('INVALID_ADDRESS', 'Tulis alamat lengkap (minimal 10 karakter).');
       if (note && note.length > 120) return no('INVALID_ADDRESS', 'Patokan alamat maksimal 120 karakter.');
       if (!/^08[0-9]{8,11}$/.test(phone)) return no('INVALID_PHONE', 'Nomor HP tidak valid. Contoh: 081234567890.');
@@ -263,7 +261,7 @@ async function rpc(name: string, args: any = {}) {
       const id = D.uid('pck');
       const code = D.nextPickupCode();
       D.pickups.push({
-        id, code, user_id: D.PREVIEW_USER_ID, est_weight_kg: w, address: addr, address_note: note, phone,
+        id, code, user_id: D.PREVIEW_USER_ID, address: addr, address_note: note, phone,
         time_slot: args.p_time_slot, status: 'waiting', officer_name: null, verified_weight_kg: null, officer_note: null,
         cancel_reason: null, cancelled_by: null, assigned_at: null, picked_up_at: null, cancelled_at: null, created_at: at, updated_at: at,
       });

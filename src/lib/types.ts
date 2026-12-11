@@ -124,7 +124,6 @@ export interface PickupRequest {
   id: string;
   code: string;
   user_id: string;
-  est_weight_kg: number;
   address: string;
   address_note: string | null;
   phone: string;

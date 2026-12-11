@@ -63,7 +63,7 @@ export default function AdminPickups() {
               <View style={{ flex: 1 }}>
                 <Text selectable style={[font.body, { fontWeight: '700' }]}>#{p.code}</Text>
                 <Text style={font.tiny}>{fmtDateTime(p.created_at)} · {slotLabel(p.time_slot)}</Text>
-                <Text style={{ color: colors.text, fontSize: 13, marginTop: 4 }}>Botol plastik · perkiraan {fmtKg(p.est_weight_kg)}{p.verified_weight_kg ? ` · timbang ${fmtKg(p.verified_weight_kg)}` : ''}</Text>
+                <Text style={{ color: colors.text, fontSize: 13, marginTop: 4 }}>Botol plastik · {p.verified_weight_kg ? `timbang ${fmtKg(p.verified_weight_kg)}` : 'belum ditimbang'}</Text>
                 <Text selectable style={{ color: colors.text, fontSize: 13 }}>{p.address}{p.address_note ? ` (${p.address_note})` : ''}</Text>
                 <Text selectable style={{ color: colors.text, fontSize: 13 }}>HP {p.phone}{p.officer_name ? ` · Petugas ${p.officer_name}` : ''}</Text>
                 {p.cancel_reason ? <Text style={font.tiny}>Alasan batal: {p.cancel_reason}</Text> : null}

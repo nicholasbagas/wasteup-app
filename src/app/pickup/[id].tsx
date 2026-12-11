@@ -8,7 +8,7 @@ import { PillButton } from '@/components/Brand';
 import { GlowPulse, PopIn } from '@/components/Celebrate';
 import { Banner, Card, Loading, Screen, TopBar } from '@/components/ui';
 import { fmtDateTime } from '@/lib/format';
-import { fmtKg, PICKUP_GOLD, PICKUP_GREEN, PICKUP_ITEM, PICKUP_STATUS, pickupSteps, slotLabel, SLA_TEXT, weightHint } from '@/lib/pickup';
+import { fmtKg, PICKUP_GOLD, PICKUP_GREEN, PICKUP_ITEM, PICKUP_STATUS, pickupSteps, slotLabel, SLA_TEXT } from '@/lib/pickup';
 import { supabase } from '@/lib/supabase';
 import type { PickupRequest } from '@/lib/types';
 import { colors, font, radius, space } from '@/theme';
@@ -151,7 +151,6 @@ export default function PickupStatus() {
           <Row k="Petugas ditugaskan" v={fmtDateTime(p.assigned_at)} />
           <Row k="Dijemput & diverifikasi" v={fmtDateTime(p.picked_up_at)} />
           <Row k="Jenis" v={PICKUP_ITEM} />
-          <Row k="Perkiraan awal" v={weightHint(Number(p.est_weight_kg))} />
           <Row k="Hasil timbang" v={fmtKg(p.verified_weight_kg)} />
           <Row k="Kontak" v={p.phone} />
           {p.officer_note ? <Text style={[font.small, { marginTop: space.sm }]}>Catatan petugas: {p.officer_note}</Text> : null}
@@ -207,7 +206,7 @@ function Summary({ p }: { p: PickupRequest }) {
         <>
           <Text style={[font.body, { fontWeight: '700', marginBottom: space.xs }]}>Ringkasan Penjemputan</Text>
           <Row k="Jenis" v={PICKUP_ITEM} />
-          <Row k="Estimasi" v={weightHint(Number(p.est_weight_kg))} />
+          <Row k="Berat" v="Ditimbang petugas saat diambil" />
           <Row k="Tanggal" v={fmtDateTime(p.created_at)} />
           <Row k="Waktu" v={slotLabel(p.time_slot)} />
           <Row k="Lokasi" v={p.address + (p.address_note ? ` (${p.address_note})` : '')} />

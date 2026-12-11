@@ -7,8 +7,7 @@ import { Bottle, PillButton } from '@/components/Brand';
 import { PickupArt } from '@/components/PickupArt';
 import { Banner, Card, Screen } from '@/components/ui';
 import {
-  isValidPhone, MAX_ACTIVE_PICKUPS, normalizePhone, PICKUP_GOLD, PICKUP_GREEN, PICKUP_ITEM, SLA_TEXT, TIME_SLOTS, weightHint,
-  WEIGHT_MAX_KG, WEIGHT_MIN_KG,
+  isValidPhone, MAX_ACTIVE_PICKUPS, normalizePhone, PICKUP_GOLD, PICKUP_GREEN, PICKUP_ITEM, SLA_TEXT, TIME_SLOTS,
 } from '@/lib/pickup';
 import { supabase } from '@/lib/supabase';
 import type { PickupRequest } from '@/lib/types';
@@ -16,20 +15,22 @@ import { colors, font, radius, space } from '@/theme';
 
 /**
  * Tab "Pickup" — Screen 01 Ajukan Penjemputan (khusus botol plastik PET/HDPE, sesuai ketentuan WasteUp).
+ * Tidak ada perkiraan berat/jumlah: pengguna mengajukan saat botolnya sudah penuh, dan berat yang tercatat
+ * hanya hasil timbang petugas saat diambil.
  * Validasi di sini hanya untuk kenyamanan; server (create_pickup_request) memeriksa ulang semuanya dan menerbitkan ID #WP-….
  */
 export default function PickupTab() {
   const { width: winW } = useWindowDimensions();
   // Lebar ilustrasi mengikuti layar (maks. 480) supaya tidak terpotong di HP kecil.
   const artW = Math.min(480, winW);
-  const [kg, setKg] = useState(8);
+  const [isFull, setIsFull] = useState(false);
   const [address, setAddress] = useState('');
   const [note, setNote] = useState('');
   const [phone, setPhone] = useState('');
   const [slot, setSlot] = useState<'morning' | 'afternoon'>('morning');
   const [editAddr, setEditAddr] = useState(true);
   const [active, setActive] = useState<PickupRequest[]>([]);
-  const [errs, setErrs] = useState<{ address?: string; phone?: string }>({});
+  const [errs, setErrs] = useState<{ full?: string; address?: string; phone?: string }>({});
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -49,19 +50,19 @@ export default function PickupTab() {
     })();
   }, []));
 
-  const step = (d: number) => setKg((k) => Math.min(WEIGHT_MAX_KG, Math.max(WEIGHT_MIN_KG, k + d)));
   const full = active.length >= MAX_ACTIVE_PICKUPS;
 
   const submit = async () => {
     const e: typeof errs = {};
+    if (!isFull) e.full = 'Ajukan penjemputan saat botolmu sudah terkumpul penuh.';
     if (address.trim().length < 10) e.address = 'Tulis alamat lengkap: jalan, nomor, kelurahan, kota.';
     if (!isValidPhone(phone)) e.phone = 'Masukkan nomor HP aktif, contoh 081234567890.';
     setErrs(e);
     if (e.address) setEditAddr(true);
-    if (e.address || e.phone) return;
+    if (e.full || e.address || e.phone) return;
     setBusy(true); setErr(null);
     const { data, error } = await supabase.rpc('create_pickup_request', {
-      p_est_weight_kg: kg, p_address: address.trim(), p_phone: normalizePhone(phone),
+      p_address: address.trim(), p_phone: normalizePhone(phone),
       p_time_slot: slot, p_address_note: note.trim() || null,
     });
     setBusy(false);
@@ -116,13 +117,15 @@ export default function PickupTab() {
           <Ionicons name="checkmark-circle" size={22} color={PICKUP_GREEN} />
         </View>
 
-        <Label text="Perkiraan Berat / Jumlah" />
-        <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderHi, padding: 6 }}>
-          <StepBtn icon="remove" onPress={() => step(-1)} disabled={kg <= WEIGHT_MIN_KG} label="Kurangi 1 kg" />
-          <Text style={{ flex: 1, textAlign: 'center', color: colors.text, fontSize: 18, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit accessibilityLiveRegion="polite">{weightHint(kg)}</Text>
-          <StepBtn icon="add" onPress={() => step(1)} disabled={kg >= WEIGHT_MAX_KG} label="Tambah 1 kg" />
-        </View>
-        <Text style={[font.tiny, { marginTop: 6 }]}>Perkiraan saja. Berat final ditimbang petugas saat penjemputan.</Text>
+        <Label text="Siap Dijemput?" />
+        <Pressable onPress={() => { setIsFull(!isFull); if (errs.full) setErrs({ ...errs, full: undefined }); }}
+          accessibilityRole="checkbox" accessibilityState={{ checked: isFull }}
+          style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1.5, borderColor: errs.full ? colors.danger : isFull ? PICKUP_GREEN : colors.borderHi, padding: space.md }}>
+          <Ionicons name={isFull ? 'checkbox' : 'square-outline'} size={24} color={isFull ? PICKUP_GREEN : colors.textMuted} />
+          <Text style={{ flex: 1, marginLeft: space.md, color: colors.text, fontWeight: '600', fontSize: 15 }}>Botolku sudah terkumpul penuh dan sudah dikosongkan</Text>
+        </Pressable>
+        {errs.full ? <Text style={{ color: colors.danger, fontSize: 13, marginTop: 4 }}>{errs.full}</Text> : null}
+        <Text style={[font.tiny, { marginTop: 6 }]}>Tidak perlu menebak berat. Petugas menimbang botolmu saat diambil, dan hanya hasil timbangan itu yang tercatat.</Text>
 
         <Label text="Alamat Penjemputan" />
         {editAddr ? (
@@ -180,16 +183,6 @@ export default function PickupTab() {
 
 function Label({ text }: { text: string }) {
   return <Text style={{ color: colors.text, fontWeight: '700', fontSize: 15, marginTop: space.lg, marginBottom: space.sm }}>{text}</Text>;
-}
-
-function StepBtn({ icon, onPress, disabled, label }: { icon: 'add' | 'remove'; onPress: () => void; disabled?: boolean; label: string }) {
-  return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label}
-      style={({ pressed }) => [{ width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cardHi, borderWidth: 1, borderColor: colors.borderHi },
-        disabled && { opacity: 0.4 }, pressed && { backgroundColor: colors.mint }]}>
-      <Ionicons name={icon} size={22} color={PICKUP_GREEN} />
-    </Pressable>
-  );
 }
 
 function Input({ icon, error, style, ...p }: React.ComponentProps<typeof TextInput> & { icon: React.ComponentProps<typeof Ionicons>['name']; error?: string }) {

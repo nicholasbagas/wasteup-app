@@ -21,23 +21,25 @@ begin
   -- 1a. Hanya botol plastik: tidak ada kolom/parameter kategori sama sekali
   assert not exists (select 1 from information_schema.columns where table_name = 'pickup_requests' and column_name like '%categor%'), '1a kolom kategori';
   assert (select pg_get_function_identity_arguments('public.create_pickup_request'::regproc)) not like '%categor%', '1a parameter kategori';
-  assert create_pickup_request(0.5, 'Jl. Kebon Jeruk No. 42, Jakarta Barat', '081234567890', 'morning')->>'code' = 'INVALID_WEIGHT', '1b';
-  assert create_pickup_request(8, 'Jl. A', '081234567890', 'morning')->>'code' = 'INVALID_ADDRESS', '1c';
-  assert create_pickup_request(8, 'Jl. Kebon Jeruk No. 42, Jakarta Barat', '12345', 'morning')->>'code' = 'INVALID_PHONE', '1d';
-  assert create_pickup_request(8, 'Jl. Kebon Jeruk No. 42, Jakarta Barat', '081234567890', 'malam')->>'code' = 'INVALID_SLOT', '1e';
+  -- 1b. Tanpa perkiraan berat dari pengguna: berat hanya dari timbangan petugas
+  assert not exists (select 1 from information_schema.columns where table_name = 'pickup_requests' and column_name like 'est%'), '1b kolom perkiraan';
+  assert (select pg_get_function_identity_arguments('public.create_pickup_request'::regproc)) not like '%weight%', '1b parameter berat';
+  assert create_pickup_request('Jl. A', '081234567890', 'morning')->>'code' = 'INVALID_ADDRESS', '1c';
+  assert create_pickup_request('Jl. Kebon Jeruk No. 42, Jakarta Barat', '12345', 'morning')->>'code' = 'INVALID_PHONE', '1d';
+  assert create_pickup_request('Jl. Kebon Jeruk No. 42, Jakarta Barat', '081234567890', 'malam')->>'code' = 'INVALID_SLOT', '1e';
 
   -- 2. Berhasil: nomor +62 dinormalisasi, kode WP-YYYYMMDDnnnn, status waiting
-  r := create_pickup_request(8, 'Jl. Kebon Jeruk No. 42, Jakarta Barat', '+62 812-3456-7890', 'morning', 'pagar hijau');
+  r := create_pickup_request('Jl. Kebon Jeruk No. 42, Jakarta Barat', '+62 812-3456-7890', 'morning', 'pagar hijau');
   assert (r->>'ok')::boolean and r->>'status' = 'waiting', '2: ' || r::text;
   assert r->>'code' ~ '^WP-[0-9]{12}$', '2b kode ' || (r->>'code');
   p1 := (r->>'pickup_id')::uuid;
-  assert (select phone || '|' || status || '|' || est_weight_kg from pickup_requests where id = p1) = '081234567890|waiting|8.0', '2c';
+  assert (select phone || '|' || status || '|' || coalesce(verified_weight_kg::text, '-') from pickup_requests where id = p1) = '081234567890|waiting|-', '2c';
 
   -- 3. Maks 2 penjemputan aktif
-  r := create_pickup_request(5, 'Jl. Kebon Jeruk No. 42, Jakarta Barat', '081234567890', 'afternoon');
+  r := create_pickup_request('Jl. Kebon Jeruk No. 42, Jakarta Barat', '081234567890', 'afternoon');
   p2 := (r->>'pickup_id')::uuid;
   assert (r->>'ok')::boolean, '3a';
-  assert create_pickup_request(5, 'Jl. Kebon Jeruk No. 42, Jakarta Barat', '081234567890', 'afternoon')->>'code' = 'TOO_MANY_ACTIVE', '3b';
+  assert create_pickup_request('Jl. Kebon Jeruk No. 42, Jakarta Barat', '081234567890', 'afternoon')->>'code' = 'TOO_MANY_ACTIVE', '3b';
 
   -- 4. Pengguna tidak bisa menulis tabel langsung atau memanggil fungsi admin
   begin
@@ -45,8 +47,8 @@ begin
     raise exception '4 seharusnya ditolak';
   exception when insufficient_privilege then null; end;
   begin
-    insert into pickup_requests (code, user_id, est_weight_kg, address, phone, time_slot)
-    values ('WP-X', u, 2, 'Jl. Kebon Jeruk No. 42', '081234567890', 'morning');
+    insert into pickup_requests (code, user_id, address, phone, time_slot)
+    values ('WP-X', u, 'Jl. Kebon Jeruk No. 42', '081234567890', 'morning');
     raise exception '4b seharusnya ditolak';
   exception when insufficient_privilege then null; end;
   begin
@@ -88,11 +90,11 @@ begin
   assert bal_after = bal_before, '8f READY tidak boleh menambah poin';
 
   -- 9. Admin membatalkan wajib dengan alasan
-  r := create_pickup_request(3, 'Jl. Kebon Jeruk No. 42, Jakarta Barat', '081234567890', 'afternoon');
+  r := create_pickup_request('Jl. Kebon Jeruk No. 42, Jakarta Barat', '081234567890', 'afternoon');
   p3 := (r->>'pickup_id')::uuid;
   perform set_config('request.jwt.claim.sub', adm::text, true);
   assert admin_cancel_pickup(p3, 'singkat')->>'code' = 'REASON_REQUIRED', '9a';
   assert (admin_cancel_pickup(p3, 'alamat di luar area layanan')->>'ok')::boolean, '9b';
-  assert (select count(*) from admin_audit_log where target_table = 'pickup_requests' and target_user = u) = 3, '9c audit';
+  assert (select count(*) from admin_audit_log where target_table = 'pickup_requests' and target_user = u and created_at >= now()) = 3, '9c audit (baris dari uji ini saja)';
   raise notice 'pickup_flow: 9 skenario lulus';
 end $$;

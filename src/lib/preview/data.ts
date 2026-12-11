@@ -195,7 +195,7 @@ export function nextPickupCode(at = new Date()) {
 (() => {
   const created = ago(60 * 24 * 3);
   pickups.push({
-    id: uid('pck'), code: nextPickupCode(new Date(created)), user_id: PREVIEW_USER_ID, est_weight_kg: 8,
+    id: uid('pck'), code: nextPickupCode(new Date(created)), user_id: PREVIEW_USER_ID,
     address: 'Jl. Contoh Raya No. 12, Surabaya (contoh)', address_note: 'pagar hijau', phone: '081234567890', time_slot: 'morning',
     status: 'ready', officer_name: 'Petugas Contoh', verified_weight_kg: 8.4,
     officer_note: 'Botol bersih, sudah dipilah (contoh)', cancel_reason: null, cancelled_by: null,

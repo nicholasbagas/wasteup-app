@@ -50,9 +50,9 @@ insert into rewards (id, category, provider, title, nominal_rp, cost_points, tar
 insert into redemptions (user_id, reward_id, reward_snapshot, points, target, status, created_at)
   values ('51111111-1111-4111-8111-111111111111', '5c000000-0000-4000-8000-000000000001', '{}', 10000, '081234567890', 'completed', '2026-03-05 10:00+07');
 -- Penjemputan Alya yang sudah diverifikasi bulan ini (8,4 kg), dan satu yang masih menunggu (tidak dihitung).
-insert into pickup_requests (code, user_id, est_weight_kg, address, phone, time_slot, status, verified_weight_kg, picked_up_at) values
-  ('WP-UJI-0001', '51111111-1111-4111-8111-111111111111', 8, 'Jl. Uji Peringkat No. 1, Surabaya', '081234567890', 'morning', 'ready', 8.4, now()),
-  ('WP-UJI-0002', '51111111-1111-4111-8111-111111111111', 5, 'Jl. Uji Peringkat No. 1, Surabaya', '081234567890', 'morning', 'waiting', null, null);
+insert into pickup_requests (code, user_id, address, phone, time_slot, status, verified_weight_kg, picked_up_at) values
+  ('WP-UJI-0001', '51111111-1111-4111-8111-111111111111', 'Jl. Uji Peringkat No. 1, Surabaya', '081234567890', 'morning', 'ready', 8.4, now()),
+  ('WP-UJI-0002', '51111111-1111-4111-8111-111111111111', 'Jl. Uji Peringkat No. 1, Surabaya', '081234567890', 'morning', 'waiting', null, null);
 
 do $$
 declare

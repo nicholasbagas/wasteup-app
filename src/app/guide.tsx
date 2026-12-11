@@ -67,7 +67,7 @@ export default function Guide() {
       </Card>
 
       <View style={{ marginTop: space.lg }}>
-        <Banner tone="info" icon="car" text="Waste Pickup memakai aturan yang sama: hanya botol plastik, minimal 1 kg. Berat final ditimbang petugas." />
+        <Banner tone="info" icon="car" text="Waste Pickup memakai aturan yang sama: hanya botol plastik. Ajukan saat botolmu sudah terkumpul penuh; beratnya ditimbang petugas saat diambil." />
       </View>
       <Button title="Lihat cara kerja mesin" variant="secondary" icon="hardware-chip-outline" style={{ marginTop: space.md }} onPress={() => router.push('/how-it-works')} />
     </Screen>
