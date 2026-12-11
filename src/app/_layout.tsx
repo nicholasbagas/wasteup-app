@@ -50,6 +50,8 @@ export default function RootLayout() {
         <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
         <Stack.Screen name="welcome" options={{ animation: "fade" }} />
         <Stack.Screen name="how-it-works" />
+        <Stack.Screen name="guide" />
+        <Stack.Screen name="about" />
         <Stack.Screen name="demo" />
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="login" options={{ animation: 'fade' }} />
@@ -71,6 +73,7 @@ export default function RootLayout() {
           <Stack.Screen name="notifications" />
           <Stack.Screen name="profile-edit" />
           <Stack.Screen name="settings" />
+          <Stack.Screen name="leaderboard" />
           <Stack.Screen name="help" />
           <Stack.Screen name="admin" />
         </Stack.Protected>

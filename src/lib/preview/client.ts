@@ -89,6 +89,23 @@ class Query implements PromiseLike<{ data: any; error: any; count?: number }> {
 }
 function likeRe(v: string) { return new RegExp('^' + v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*') + '$', 'i'); }
 
+// ---------- bantu: tanggal WIB & nama publik (sama dengan _month_start_wib / _public_name di server) ----------
+const WIB = 7 * 3600 * 1000;
+function monthStartWib(at: Date) {
+  const w = new Date(at.getTime() + WIB);
+  return new Date(Date.UTC(w.getUTCFullYear(), w.getUTCMonth(), 1) - WIB);
+}
+function weekKeyWib(iso: string) {
+  const w = new Date(new Date(iso).getTime() + WIB);
+  const day = (w.getUTCDay() + 6) % 7; // Senin = 0, seperti date_trunc('week')
+  return new Date(Date.UTC(w.getUTCFullYear(), w.getUTCMonth(), w.getUTCDate() - day)).toISOString().slice(0, 10);
+}
+export function publicName(full: string | null, username: string | null) {
+  const f = (full ?? '').trim();
+  if (f) { const [a, b] = f.split(' '); return b ? `${a} ${b.charAt(0).toUpperCase()}.` : a; }
+  return username ? `@${username}` : 'Pengguna WasteUp';
+}
+
 // ---------- rpc ----------
 async function rpc(name: string, args: any = {}) {
   await new Promise((r) => setTimeout(r, 150));
@@ -103,6 +120,72 @@ async function rpc(name: string, args: any = {}) {
           deposits_today: D.deposits.filter((d) => new Date(d.created_at) >= today).length,
           deposits_total: D.deposits.filter((d) => d.accepted).length, flagged: D.deposits.filter((d) => d.flagged).length,
           points_circulating: D.wallets.reduce((a, w) => a + w.balance, 0), points_issued: D.wallets.reduce((a, w) => a + w.total_earned, 0),
+        }, error: null,
+      };
+    }
+    case 'leaderboard': {
+      // Cermin RPC leaderboard (20261211000000_feedback.sql) atas data contoh di memori.
+      if (!['month', 'all'].includes(args.p_period ?? 'month')) return { data: null, error: { message: 'periode tidak dikenal' } };
+      const period = args.p_period ?? 'month';
+      const since = period === 'month' ? monthStartWib(new Date()) : null;
+      const inP = (iso: string | null) => !!iso && (!since || new Date(iso) >= since);
+      const ok = D.deposits.filter((d) => d.accepted && d.status === 'success' && d.user_id && inP(d.created_at));
+      const agg = new Map<string, { bottles: number; weight_g: number }>();
+      for (const d of ok) {
+        const a = agg.get(d.user_id) ?? { bottles: 0, weight_g: 0 };
+        a.bottles += 1; a.weight_g += Number(d.weight_used_g ?? d.weight_g ?? 0); agg.set(d.user_id, a);
+      }
+      const prof = (id: string) => D.profiles.find((p) => p.id === id)!;
+      const better = (x: { bottles: number; weight_g: number }, y: { bottles: number; weight_g: number }) => x.bottles > y.bottles || (x.bottles === y.bottles && x.weight_g > y.weight_g);
+      const vis = [...agg.entries()].filter(([id]) => prof(id)?.show_on_leaderboard).sort((x, y) => y[1].bottles - x[1].bottles || y[1].weight_g - x[1].weight_g);
+      const top = vis.slice(0, 20).map(([id, a]) => ({
+        rank: 1 + vis.filter(([, o]) => better(o, a)).length, name: publicName(prof(id).full_name, prof(id).username),
+        bottles: a.bottles, weight_g: Math.round(a.weight_g * 10) / 10, me: id === D.PREVIEW_USER_ID,
+      }));
+      const mine = agg.get(D.PREVIEW_USER_ID) ?? { bottles: 0, weight_g: 0 };
+      const myRank = mine.bottles > 0 ? 1 + vis.filter(([id, o]) => id !== D.PREVIEW_USER_ID && better(o, mine)).length : null;
+      const readyP = D.pickups.filter((p) => p.status === 'ready' && inP(p.picked_up_at));
+      const myP = readyP.filter((p) => p.user_id === D.PREVIEW_USER_ID);
+      return {
+        data: {
+          period, since: since?.toISOString() ?? null, top,
+          me: { rank: myRank, bottles: mine.bottles, weight_g: Math.round(mine.weight_g * 10) / 10, show: prof(D.PREVIEW_USER_ID).show_on_leaderboard },
+          impact: { bottles: mine.bottles, machine_weight_g: Math.round(mine.weight_g * 10) / 10, pickup_kg: myP.reduce((t, p) => t + Number(p.verified_weight_kg), 0), pickups: myP.length },
+          community: {
+            bottles: ok.length, machine_weight_g: Math.round(ok.reduce((t, d) => t + Number(d.weight_used_g ?? d.weight_g ?? 0), 0) * 10) / 10,
+            pickup_kg: readyP.reduce((t, p) => t + Number(p.verified_weight_kg), 0), contributors: agg.size,
+          },
+        }, error: null,
+      };
+    }
+    case 'admin_impact_report': {
+      const m0 = monthStartWib(args.p_month ? new Date(args.p_month + 'T12:00:00+07:00') : new Date());
+      const m1 = monthStartWib(new Date(m0.getTime() + 40 * 86400000));
+      const inM = (iso: string | null) => !!iso && new Date(iso) >= m0 && new Date(iso) < m1;
+      const dep = D.deposits.filter((d) => d.accepted && d.status === 'success' && inM(d.created_at));
+      const per = new Map<string, { bottles: number; visits: Set<string>; weeks: Set<string> }>();
+      for (const d of dep) {
+        if (!d.user_id) continue;
+        const u = per.get(d.user_id) ?? { bottles: 0, visits: new Set(), weeks: new Set() };
+        u.bottles += 1; u.visits.add(d.session_id); u.weeks.add(weekKeyWib(d.created_at)); per.set(d.user_id, u);
+      }
+      const users = [...per.values()];
+      const avg = (xs: number[]) => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 100) / 100 : null);
+      const firstRedeem = new Map<string, string>();
+      for (const r of D.redemptions) if (r.status !== 'rejected' && (!firstRedeem.has(r.user_id) || r.created_at < firstRedeem.get(r.user_id)!)) firstRedeem.set(r.user_id, r.created_at);
+      const redeemers = [...firstRedeem.entries()].filter(([, at]) => new Date(at) < m1);
+      const pk = D.pickups.filter((p) => p.status === 'ready' && inM(p.picked_up_at));
+      return {
+        data: {
+          month_start: m0.toISOString(), month_end: m1.toISOString(),
+          registered_users: D.profiles.filter((p) => new Date(p.created_at) < m1).length,
+          active_users: users.length, regular_users: users.filter((u) => u.weeks.size >= 2).length,
+          bottles: dep.length, visits: new Set(dep.map((d) => d.session_id)).size, anonymous_bottles: dep.filter((d) => !d.user_id).length,
+          avg_visits_per_active: avg(users.map((u) => u.visits.size)), avg_bottles_per_active: avg(users.map((u) => u.bottles)),
+          machine_weight_kg: Math.round(dep.reduce((t, d) => t + Number(d.weight_used_g ?? d.weight_g ?? 0), 0) / 10) / 100,
+          pickup_kg: pk.reduce((t, p) => t + Number(p.verified_weight_kg), 0), pickups_done: pk.length,
+          redeemers: redeemers.length,
+          returned_after_redeem: redeemers.filter(([uid, at]) => D.deposits.some((d) => d.user_id === uid && d.accepted && d.status === 'success' && d.created_at > at && new Date(d.created_at) < m1)).length,
         }, error: null,
       };
     }

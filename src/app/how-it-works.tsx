@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { BinIllustration, CUTAWAY_PARTS, type BinView } from '@/components/BinIllustration';
 import { Banner, Card, Screen, SectionTitle, TopBar } from '@/components/ui';
+import { useAuth } from '@/store/auth';
 import { colors, font, radius, space } from '@/theme';
 
 const VIEWS: { k: BinView; label: string }[] = [
@@ -18,6 +20,16 @@ const STAGES = [
   { n: 5, title: 'PEMBUANGAN', text: 'Saat diterima, servo memiringkan talang sekitar 35° sehingga botol jatuh ke dalam badan tong.', hl: [8], icon: 'arrow-down-circle' as const, tilt: true },
   { n: 6, title: 'QR STRUK', text: 'Tekan Selesai (atau maksimal 20 botol). Layar menampilkan daftar botol dan QR struk dengan ID acak yang ditandatangani mesin. QR tampil 2 menit.', hl: [1, 10, 11], icon: 'qr-code' as const },
   { n: 7, title: 'SCAN & POIN', text: 'Pindai QR struk dengan aplikasi. Server memeriksa tanda tangan mesin, menghitung poin dari data botol, lalu saldomu bertambah. Satu QR hanya bisa diklaim sekali.', hl: [10], icon: 'wallet' as const },
+];
+
+/** Alur WasteUp 6 langkah, sama dengan Gambar 2 di makalah penelitian (Registrasi → Umpan balik). */
+const FLOW: { t: string; d: string; icon: React.ComponentProps<typeof Ionicons>['name']; href?: '/profile-edit' | '/scanner' | '/points' | '/reward' | '/leaderboard' }[] = [
+  { t: 'Registrasi', d: 'Buat akun. Setiap setoran dan poin tercatat atas namamu.', icon: 'person-add', href: '/profile-edit' },
+  { t: 'Setor', d: 'Masukkan botol yang sudah dipilah ke mesin, lalu pindai QR struk. Banyak botol? Pakai Waste Pickup.', icon: 'scan', href: '/scanner' },
+  { t: 'Identifikasi', d: 'Sensor mesin menimbang botol, mengukur ukurannya, membaca barcode, dan menolak logam.', icon: 'hardware-chip' },
+  { t: 'Poin', d: 'Server memeriksa tanda tangan struk, mencatat setoran, dan menghitung poin.', icon: 'star', href: '/points' },
+  { t: 'Penukaran', d: 'Tukar poin ke saldo e-wallet atau voucher. Diproses tim WasteUp setelah kamu konfirmasi.', icon: 'gift', href: '/reward' },
+  { t: 'Umpan balik', d: 'Lihat riwayat, dampak, dan papan peringkat.', icon: 'trophy', href: '/leaderboard' },
 ];
 
 const QUICK = [
@@ -41,9 +53,29 @@ export default function HowItWorks() {
   const [view, setView] = useState<BinView>('depan');
   const [stage, setStage] = useState(0);
   const st = STAGES[stage];
+  // Tautan langkah hanya aktif setelah masuk (layar tujuannya butuh akun).
+  const signedIn = useAuth((s) => !!s.session);
   return (
     <Screen>
-      <TopBar title="Cara Kerja Mesin" />
+      <TopBar title="Cara Kerja WasteUp" />
+      <SectionTitle title="Alur WasteUp dalam 6 langkah" />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.lg }}>
+        {FLOW.map((x, i) => ({ ...x, href: signedIn ? x.href : undefined })).map((f, i) => (
+          <Pressable key={f.t} onPress={f.href ? () => router.push(f.href!) : undefined} accessibilityRole={f.href ? 'link' : 'text'}
+            accessibilityLabel={`Langkah ${i + 1}, ${f.t}. ${f.d}`}
+            style={({ pressed }) => [{ width: '48.5%', backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: space.md }, pressed && f.href ? { opacity: 0.75 } : null]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: '#1B1405', fontWeight: '800' }}>{i + 1}</Text>
+              </View>
+              <Text style={[font.body, { fontWeight: '800', marginLeft: 8, flex: 1 }]} numberOfLines={1}>{f.t}</Text>
+              <Ionicons name={f.icon} size={18} color={colors.secondary} />
+            </View>
+            <Text style={[font.tiny, { marginTop: 6, lineHeight: 16 }]}>{f.d}</Text>
+          </Pressable>
+        ))}
+      </View>
+
       <Text style={[font.body, { lineHeight: 22 }]}>
         <Text style={{ fontWeight: '800' }}>WasteUp Smart Lid v2</Text> adalah tutup pintar yang dipasang pada badan tong 42 liter. Badan tong tidak diubah; tutup ini memeriksa, menimbang, dan mencatat setiap botol plastik lalu mengirim datanya ke server untuk dihitung menjadi poin.
       </Text>

@@ -49,12 +49,15 @@ export default function Profile() {
       <Card style={{ paddingVertical: 0 }}>
         <Item icon="trophy-outline" label="Riwayat aktivitas" onPress={() => router.push('/history')} />
         <Item icon="car-outline" label="Riwayat penjemputan" onPress={() => router.push('/pickups')} />
+        <Item icon="podium-outline" label="Peringkat & dampak" onPress={() => router.push('/leaderboard')} />
         <Item icon="create-outline" label="Ubah profil" onPress={() => router.push('/profile-edit')} />
-        <Item icon="notifications-outline" label="Pengaturan notifikasi" onPress={() => router.push('/settings')} />
-        <Item icon="information-circle-outline" label="Cara kerja mesin" onPress={() => router.push('/how-it-works')} />
+        <Item icon="settings-outline" label="Pengaturan & privasi" onPress={() => router.push('/settings')} />
+        <Item icon="information-circle-outline" label="Cara kerja WasteUp" onPress={() => router.push('/how-it-works')} />
+        <Item icon="leaf-outline" label="Panduan memilah botol" onPress={() => router.push('/guide')} />
         <Item icon="location-outline" label="Lokasi mesin" onPress={() => router.push('/machines')} />
         <Item icon="flask-outline" label="Mode Demo (simulasi)" onPress={() => router.push('/demo')} />
         <Item icon="help-buoy-outline" label="Pusat bantuan" onPress={() => router.push('/help')} />
+        <Item icon="school-outline" label="Tentang WasteUp" onPress={() => router.push('/about')} />
         {isAdmin ? <Item icon="shield-checkmark-outline" label="Dashboard administrator" onPress={() => router.push('/admin')} /> : null}
         <Item icon="log-out-outline" label="Keluar" danger onPress={() => Alert.alert('Keluar dari akun?', '', [
           { text: 'Batal', style: 'cancel' },

@@ -5,6 +5,8 @@ export interface Profile {
   email: string | null;
   avatar_url: string | null;
   notify_push: boolean;
+  /** false = tidak tampil di papan peringkat (diatur sendiri di Pengaturan). */
+  show_on_leaderboard?: boolean;
   created_at: string;
 }
 export interface Wallet {
@@ -138,4 +140,25 @@ export interface PickupRequest {
   cancelled_at: string | null;
   created_at: string;
   updated_at: string;
+}
+
+/** Hasil RPC leaderboard (supabase/migrations/20261211000000_feedback.sql). */
+export type LeaderPeriod = 'month' | 'all';
+export interface LeaderRow { rank: number; name: string; bottles: number; weight_g: number; me: boolean }
+export interface LeaderboardData {
+  period: LeaderPeriod;
+  since: string | null;
+  top: LeaderRow[];
+  me: { rank: number | null; bottles: number; weight_g: number; show: boolean };
+  impact: { bottles: number; machine_weight_g: number; pickup_kg: number; pickups: number };
+  community: { bottles: number; machine_weight_g: number; pickup_kg: number; contributors: number };
+}
+/** Hasil RPC admin_impact_report: angka agregat per bulan (WIB). */
+export interface ImpactReport {
+  month_start: string; month_end: string;
+  registered_users: number; active_users: number; regular_users: number;
+  bottles: number; visits: number; anonymous_bottles: number;
+  avg_visits_per_active: number | null; avg_bottles_per_active: number | null;
+  machine_weight_kg: number; pickup_kg: number; pickups_done: number;
+  redeemers: number; returned_after_redeem: number;
 }

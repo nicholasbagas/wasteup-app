@@ -11,7 +11,7 @@ import { LogoMark } from '@/components/Logo';
 import { Banner, Card, Empty, Screen, SectionTitle, Skeleton, SkeletonList } from '@/components/ui';
 import { fmtDistance, fmtInt, fmtWeight, haversineKm } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
-import type { Deposit, LedgerRow, Machine, SessionRow } from '@/lib/types';
+import type { Deposit, LeaderboardData, LedgerRow, Machine, SessionRow } from '@/lib/types';
 import { firstName, useAuth } from '@/store/auth';
 import { useWallet } from '@/store/wallet';
 import { colors, font, gradients, radius, space } from '@/theme';
@@ -36,16 +36,19 @@ export default function Home() {
   const [lastSession, setLastSession] = useState<LastSession | null>(null);
   const [nearest, setNearest] = useState<{ m: Machine; km: number | null; why: 'near' | 'last' | 'any' } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [board, setBoard] = useState<LeaderboardData | null>(null);
   const tip = useMemo(() => TIPS[Math.floor(Date.now() / 86400000) % TIPS.length], []);
 
   const load = useCallback(async () => {
-    const [{ data: d }, { data: s }, { data: l }, { data: ms }] = await Promise.all([
+    const [{ data: d }, { data: s }, { data: l }, { data: ms }, { data: lb }] = await Promise.all([
       supabase.from('deposits').select('*, machines(machine_name, machine_code), products(product_name)').order('created_at', { ascending: false }).limit(1),
       supabase.from('sessions').select('*, machines(machine_name)').order('started_at', { ascending: false }).limit(1),
       supabase.from('point_ledger').select('*').order('created_at', { ascending: false }).limit(1),
       supabase.from('machine_map').select('*'),
+      supabase.rpc('leaderboard', { p_period: 'month' }),
     ]);
     setRecent((d as Deposit[]) ?? []);
+    setBoard((lb as LeaderboardData) ?? null);
     const sess = (s?.[0] as LastSession) ?? null;
     setLastSession(sess);
     const led = (l?.[0] as LedgerRow) ?? null;
@@ -200,6 +203,21 @@ export default function Home() {
         </View>
       </Card>
 
+      {/* Papan peringkat & dampak (umpan balik + pengakuan sosial) */}
+      <Card onPress={() => router.push('/leaderboard')} style={{ marginTop: space.md, flexDirection: 'row', alignItems: 'center' }}>
+        <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: colors.goldBg, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="trophy" size={22} color={colors.gold} />
+        </View>
+        <View style={{ flex: 1, marginLeft: space.md }}>
+          <Text style={[font.body, { fontWeight: '700' }]}>Peringkat & Dampak</Text>
+          <Text style={font.tiny}>
+            {board?.me.rank ? `Kamu peringkat #${board.me.rank} bulan ini` : 'Setor botol bulan ini untuk masuk peringkat'}
+            {board ? ` · komunitas ${fmtInt(board.community.bottles)} botol` : ''}
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      </Card>
+
       {/* Aktivitas terbaru */}
       <SectionTitle title="Aktivitas Terbaru" action={recent && recent.length ? 'Lihat Semua' : undefined} onAction={() => router.push('/history')} />
       <Card style={{ paddingVertical: space.xs }}>
@@ -240,7 +258,7 @@ export default function Home() {
       ) : null}
 
       {/* Edukasi */}
-      <Card style={{ flexDirection: 'row', marginTop: space.lg }} onPress={() => router.push('/how-it-works')}>
+      <Card style={{ flexDirection: 'row', marginTop: space.lg }} onPress={() => router.push('/guide')}>
         <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name={tip.icon} size={20} color={colors.secondary} />
         </View>

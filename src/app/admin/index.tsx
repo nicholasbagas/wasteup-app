@@ -9,6 +9,7 @@ import { supabase } from '@/lib/supabase';
 import { colors, font, space } from '@/theme';
 
 const LINKS = [
+  { href: '/admin/report', icon: 'stats-chart', label: 'Laporan dampak', desc: 'Partisipasi, setoran per pengguna, kg terpilah, retensi (agregat)' },
   { href: '/admin/machines', icon: 'hardware-chip', label: 'Mesin RVM', desc: 'Daftarkan mesin, status, kapasitas, secret HMAC' },
   { href: '/admin/deposits', icon: 'alert-circle', label: 'Transaksi & yang bermasalah', desc: 'Setoran ditandai, ditolak, semua transaksi' },
   { href: '/admin/redemptions', icon: 'gift', label: 'Penukaran poin', desc: 'Proses penukaran e-wallet & voucher (selesai / tolak)' },

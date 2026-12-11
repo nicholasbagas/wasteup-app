@@ -12,7 +12,9 @@ const FAQ = [
   ['QR struk ditolak "sudah diklaim"?', 'QR itu sudah dipindai sebelumnya (oleh kamu atau orang lain). Pindai segera setelah muncul. Bila poinnya tidak ada di akunmu, hubungi bantuan dengan ID struk yang tampil di layar mesin.'],
   ['Poin belum masuk?', 'Bila koneksi mesin atau HP terputus, status menjadi "Menunggu sinkronisasi". Poin baru masuk setelah server menerima dan memverifikasi data dari mesin. Kirim ulang dari mesin tidak akan menggandakan poin.'],
   ['Kapan sesi berakhir?', 'Otomatis setelah 60 detik tanpa botol, saat menekan Akhiri sesi, atau setelah 50 botol.'],
-  ['Apakah poin bisa ditukar?', 'Belum. Penukaran ke saldo e-wallet dan voucher sedang disiapkan. Saat dibuka, setiap penukaran meminta konfirmasimu dan poin tidak pernah diubah menjadi uang secara otomatis.'],
+  ['Apakah poin bisa ditukar?', 'Bisa, lewat tab Reward: pilih E-Wallet atau Voucher, pilih nominal, lalu konfirmasi. Poin dipotong di server dan penukaran diproses tim WasteUp secara manual. Bila ditolak, poin dikembalikan. Poin tidak pernah diubah menjadi uang secara otomatis.'],
+  ['Bagaimana papan peringkat dihitung?', 'Dari jumlah botol yang diterima mesin pada periode itu (berat sebagai penentu bila sama), dihitung di server. Nama tampil singkat tanpa email atau nomor HP. Kamu bisa bersembunyi lewat Pengaturan › Tampil di papan peringkat.'],
+  ['Apa itu rekap dampak?', 'Jumlah botol dan berat yang kamu setor lewat mesin, ditambah berat penjemputan yang sudah ditimbang petugas. Lihat di Profil › Peringkat & dampak.'],
 ];
 
 export default function Help() {

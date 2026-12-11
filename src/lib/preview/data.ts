@@ -36,12 +36,14 @@ export const profiles = [
   { id: PREVIEW_USER_ID, full_name: 'Alya Putri', username: 'alya', email: 'alya@contoh.id', avatar_url: null as string | null, notify_push: true, created_at: ago(60 * 24 * 30) },
   { id: 'usr-2', full_name: 'Bima Santoso', username: 'bima', email: 'bima@contoh.id', avatar_url: null, notify_push: true, created_at: ago(60 * 24 * 12) },
   { id: 'usr-3', full_name: 'Citra Lestari', username: null, email: 'citra@contoh.id', avatar_url: null, notify_push: false, created_at: ago(60 * 24 * 4) },
-];
+  { id: 'usr-4', full_name: 'Dimas Pratama', username: 'dimas', email: 'dimas@contoh.id', avatar_url: null, notify_push: true, created_at: ago(60 * 24 * 20) },
+  { id: 'usr-5', full_name: 'Eka', username: null, email: 'eka@contoh.id', avatar_url: null, notify_push: true, created_at: ago(60 * 24 * 8) },
+].map((p) => ({ ...p, show_on_leaderboard: true }));
 
 export const wallets: any[] = [
   { user_id: PREVIEW_USER_ID, balance: 0, total_earned: 0, total_spent: 0, total_bottles: 0, total_weight_g: 0, updated_at: ago(1) },
-  { user_id: 'usr-2', balance: 214, total_earned: 214, total_spent: 0, total_bottles: 9, total_weight_g: 180, updated_at: ago(400) },
-  { user_id: 'usr-3', balance: 21, total_earned: 21, total_spent: 0, total_bottles: 1, total_weight_g: 14, updated_at: ago(900) },
+  // Pengguna contoh lain mulai dari nol; saldonya terisi dari setoran contoh di bawah (untuk papan peringkat).
+  ...['usr-2', 'usr-3', 'usr-4', 'usr-5'].map((user_id) => ({ user_id, balance: 0, total_earned: 0, total_spent: 0, total_bottles: 0, total_weight_g: 0, updated_at: ago(900) })),
 ];
 
 export const sessions: any[] = [];
@@ -108,6 +110,16 @@ export function newSession(machineId: string, minutesAgo: number, status: string
   addDeposit(s2, { weight_g: 520, volume_ml: 600, barcode_read: true, product: 'prod-1' }, ago(60 * 5 - 2)); // botol berisi → 0
   addDeposit(s2, { weight_g: 15, volume_ml: 330, barcode_read: false, material: 'OTHER', metal: true }, ago(60 * 5 - 3)); // kaleng → ditolak
   addDeposit(s2, { weight_g: 16.4, volume_ml: 600, barcode_read: true, product: 'prod-1' }, ago(60 * 5 - 4), 1.5);
+
+  // Setoran pengguna contoh lain (bulan ini), supaya papan peringkat & rekap komunitas di pratinjau berisi.
+  const others: [string, string, number, number][] = [['usr-2', 'mch-1', 9, 60 * 24 * 1], ['usr-4', 'mch-4', 7, 60 * 24 * 2], ['usr-3', 'mch-2', 2, 60 * 30], ['usr-5', 'mch-1', 1, 60 * 8]];
+  for (const [user, mch, n, minAgo] of others) {
+    const s = newSession(mch, minAgo, 'ended');
+    s.user_id = user;
+    for (let k = 0; k < n; k++) {
+      addDeposit(s, k % 3 === 2 ? { weight_g: 14, volume_ml: 330, barcode_read: true, product: 'prod-2' } : { weight_g: 16.4, volume_ml: 600, barcode_read: true, product: 'prod-1' }, ago(minAgo - 1 - k));
+    }
+  }
 })();
 
 /** Botol yang "dimasukkan" satu per satu saat pratinjau sesi aktif berjalan. */
