@@ -51,8 +51,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp $(ls android/app/build/outputs/apk/release/*.apk | head -1) WasteUp-demo.apk
+          OUT=android/app/build/outputs/apk/release
+          ls -la $OUT
+          cp $OUT/app-arm64-v8a-release.apk WasteUp-demo.apk
+          cp $OUT/app-armeabi-v7a-release.apk WasteUp-demo-32bit.apk
           gh release delete demo-latest --yes --cleanup-tag || true
-          gh release create demo-latest WasteUp-demo.apk --prerelease --target "$GITHUB_SHA" \
+          gh release create demo-latest WasteUp-demo.apk WasteUp-demo-32bit.apk --prerelease --target "$GITHUB_SHA" \
             --title "WasteUp APK (Mode Demo / Pratinjau)" \
-            --notes "Build otomatis dari ${GITHUB_SHA::7}. Berisi data contoh, belum terhubung ke server. Belum diuji di HP asli."
+            --notes "Build otomatis dari ${GITHUB_SHA::7}. WasteUp-demo.apk untuk HP 64-bit (hampir semua HP); WasteUp-demo-32bit.apk untuk HP lama/Android Go. Berisi data contoh, belum terhubung ke server. Belum diuji di HP asli."
