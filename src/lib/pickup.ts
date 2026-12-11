@@ -11,8 +11,17 @@ import type { PickupRequest, PickupStatus } from './types';
 export const PICKUP_GOLD = '#D4A437';
 export const PICKUP_GREEN = '#3DBA80';
 
-/** Perkiraan kasar untuk teks bantu "(~240 botol)": ±30 botol PET kosong per kg. Hanya tampilan, bukan dasar poin. */
-export const BOTTLES_PER_KG = 30;
+/**
+ * Perkiraan kasar jumlah botol per kg untuk teks bantu. Hanya tampilan, bukan dasar poin.
+ * Berat botol PET kosong: 1,5 L air ±27–31 g, 0,5 L air ±16–18 g (plastech.pl, "Optimising the weight
+ * of PET packaging"); botol modern bisa lebih ringan. Jadi 1 kg ≈ 30 botol besar s.d. ≈ 60 botol kecil.
+ */
+export const BOTTLE_G_LARGE = 30;
+export const BOTTLE_G_SMALL = 16;
+export function bottleRange(kg: number): [number, number] {
+  const r10 = (n: number) => Math.max(10, Math.round(n / 10) * 10);
+  return [r10((kg * 1000) / BOTTLE_G_LARGE), r10((kg * 1000) / BOTTLE_G_SMALL)];
+}
 export const WEIGHT_MIN_KG = 1;
 export const WEIGHT_MAX_KG = 100;
 export const MAX_ACTIVE_PICKUPS = 2;
@@ -34,7 +43,8 @@ export const PICKUP_STATUS: Record<PickupStatus, { label: string; badge: string;
 };
 
 export function weightHint(kg: number): string {
-  return `${fmtKg(kg)} (~${fmtInt(kg * BOTTLES_PER_KG)} botol)`;
+  const [lo, hi] = bottleRange(kg);
+  return `${fmtKg(kg)} (±${fmtInt(lo)}–${fmtInt(hi)} botol)`;
 }
 const fmtInt = (n: number) => Math.round(n).toLocaleString('id-ID');
 export function fmtKg(kg: number | null | undefined): string {

@@ -119,7 +119,7 @@ export default function PickupTab() {
         <Label text="Perkiraan Berat / Jumlah" />
         <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderHi, padding: 6 }}>
           <StepBtn icon="remove" onPress={() => step(-1)} disabled={kg <= WEIGHT_MIN_KG} label="Kurangi 1 kg" />
-          <Text style={{ flex: 1, textAlign: 'center', color: colors.text, fontSize: 18, fontWeight: '800' }} accessibilityLiveRegion="polite">{weightHint(kg)}</Text>
+          <Text style={{ flex: 1, textAlign: 'center', color: colors.text, fontSize: 18, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit accessibilityLiveRegion="polite">{weightHint(kg)}</Text>
           <StepBtn icon="add" onPress={() => step(1)} disabled={kg >= WEIGHT_MAX_KG} label="Tambah 1 kg" />
         </View>
         <Text style={[font.tiny, { marginTop: 6 }]}>Perkiraan saja. Berat final ditimbang petugas saat penjemputan.</Text>
