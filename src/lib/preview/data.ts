@@ -33,7 +33,7 @@ export const campaigns = [
 ];
 
 export const profiles = [
-  { id: PREVIEW_USER_ID, full_name: 'Alya Putri', username: 'alya', email: 'alya@contoh.id', avatar_url: null as string | null, notify_push: true, created_at: ago(60 * 24 * 30) },
+  { id: PREVIEW_USER_ID, full_name: 'Alya Putri', username: 'alya', email: 'alya@contoh.id', avatar_url: null as string | null, notify_push: true, created_at: ago(60 * 24 * 95) },
   { id: 'usr-2', full_name: 'Bima Santoso', username: 'bima', email: 'bima@contoh.id', avatar_url: null, notify_push: true, created_at: ago(60 * 24 * 12) },
   { id: 'usr-3', full_name: 'Citra Lestari', username: null, email: 'citra@contoh.id', avatar_url: null, notify_push: false, created_at: ago(60 * 24 * 4) },
   { id: 'usr-4', full_name: 'Dimas Pratama', username: 'dimas', email: 'dimas@contoh.id', avatar_url: null, notify_push: true, created_at: ago(60 * 24 * 20) },
@@ -101,6 +101,15 @@ export function newSession(machineId: string, minutesAgo: number, status: string
 
 // Riwayat contoh: dua sesi lama (test table dari spesifikasi poin).
 (() => {
+  // Setoran lama di bulan-bulan sebelumnya, supaya riwayat & papan peringkat "bulan ini" vs "semua" terlihat bedanya.
+  const old2 = newSession('mch-3', 60 * 24 * 68, 'ended');
+  addDeposit(old2, { weight_g: 16.4, volume_ml: 600, barcode_read: true, product: 'prod-1' }, ago(60 * 24 * 68 - 1));
+  addDeposit(old2, { weight_g: 35, volume_ml: 1500, barcode_read: true, product: 'prod-3' }, ago(60 * 24 * 68 - 2));
+  const old1 = newSession('mch-1', 60 * 24 * 38, 'ended');
+  addDeposit(old1, { weight_g: 14, volume_ml: 330, barcode_read: true, product: 'prod-2' }, ago(60 * 24 * 38 - 1));
+  addDeposit(old1, { weight_g: 16.4, volume_ml: 600, barcode_read: true, product: 'prod-1' }, ago(60 * 24 * 38 - 2));
+  addDeposit(old1, { weight_g: 16.4, volume_ml: 600, barcode_read: true, product: 'prod-1' }, ago(60 * 24 * 38 - 3));
+
   const s1 = newSession('mch-1', 60 * 24 * 3, 'ended');
   addDeposit(s1, { weight_g: 14, volume_ml: 330, barcode_read: true, product: 'prod-2' }, ago(60 * 24 * 3 - 1));
   addDeposit(s1, { weight_g: 16.4, volume_ml: 600, barcode_read: true, product: 'prod-1' }, ago(60 * 24 * 3 - 2));
@@ -197,7 +206,7 @@ export function nextPickupCode(at = new Date()) {
   pickups.push({
     id: uid('pck'), code: nextPickupCode(new Date(created)), user_id: PREVIEW_USER_ID,
     address: 'Jl. Contoh Raya No. 12, Surabaya (contoh)', address_note: 'pagar hijau', phone: '081234567890', time_slot: 'morning',
-    status: 'ready', officer_name: 'Petugas Contoh', verified_weight_kg: 8.4,
+    status: 'ready', officer_name: 'Budi (contoh)', verified_weight_kg: 8.4,
     officer_note: 'Botol bersih, sudah dipilah (contoh)', cancel_reason: null, cancelled_by: null,
     assigned_at: ago(60 * 24 * 2.5), picked_up_at: ago(60 * 24 * 2), cancelled_at: null, created_at: created, updated_at: ago(60 * 24 * 2),
   });

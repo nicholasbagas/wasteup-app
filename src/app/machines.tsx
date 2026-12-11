@@ -9,6 +9,7 @@ import { Banner, Card, Empty, Pill, Screen, TopBar, Button } from '@/components/
 import { fmtDistance, fmtInt, haversineKm } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import type { Machine } from '@/lib/types';
+import { MACHINE_LEGEND, MACHINE_STATUS, machineStatus } from '@/lib/machineStatus';
 import { colors, font, radius, space } from '@/theme';
 
 export default function Machines() {
@@ -45,10 +46,8 @@ export default function Machines() {
         onTouchStart={() => setOnMap(true)} onTouchEnd={() => setOnMap(false)} onTouchCancel={() => setOnMap(false)}>
         {list ? <MachineMap machines={list} me={me} onSelect={setSelected} /> : null}
       </View>
-      <View style={{ flexDirection: 'row', gap: 12, marginTop: space.sm }}>
-        <Legend color={colors.primary} label="Online · tersedia" />
-        <Legend color={colors.danger} label="Penuh" />
-        <Legend color={colors.textFaint} label="Offline" />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 4, marginTop: space.sm }}>
+        {MACHINE_LEGEND.map((k) => <Legend key={k} color={MACHINE_STATUS[k].color} label={MACHINE_STATUS[k].label} />)}
       </View>
       {!me ? (
         locDenied ? <Banner tone="info" icon="location" text="Izin lokasi tidak diberikan. Jarak ke mesin tidak ditampilkan." /> :
@@ -67,9 +66,8 @@ export default function Machines() {
             </View>
             {km != null ? <Text style={{ fontWeight: '700', color: colors.textMuted }}>{fmtDistance(km)}</Text> : null}
           </View>
-          <View style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>
-            <Pill label={m.is_online ? 'Online' : 'Offline'} tone={m.is_online ? 'green' : 'gray'} />
-            <Pill label={m.operational_status === 'full' ? 'Penuh' : m.operational_status === 'maintenance' ? 'Perawatan' : 'Tersedia'} tone={m.operational_status === 'active' ? 'green' : m.operational_status === 'full' ? 'red' : 'yellow'} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+            <Pill label={machineStatus(m).label} tone={machineStatus(m).pill} />
             <Pill label={`Terisi ${fmtInt(m.fill_percentage)}%`} tone="gray" />
           </View>
         </Card>

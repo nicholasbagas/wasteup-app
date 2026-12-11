@@ -26,7 +26,10 @@
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION"
       ],
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "ios": {
       "supportsTablet": false,
@@ -67,7 +70,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "WasteUp memerlukan akses galeri untuk foto profil."
+          "photosPermission": "WasteUp memerlukan akses galeri untuk foto profil.",
+          "microphonePermission": false
         }
       ],
       [

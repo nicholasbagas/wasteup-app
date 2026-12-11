@@ -68,6 +68,8 @@ export default function PickupTab() {
     setBusy(false);
     if (error) return setErr('Tidak bisa terhubung ke server. Permintaan belum terkirim, coba lagi.');
     if (!data?.ok) return setErr(data?.message ?? 'Permintaan gagal dibuat.');
+    // Permintaan berikutnya harus dicentang ulang (botol baru harus terkumpul penuh lagi).
+    setIsFull(false); setNote('');
     // push (bukan replace) agar tab tetap hidup; tombol kembali membawa pengguna ke tab Pickup.
     router.push({ pathname: '/pickup/[id]', params: { id: data.pickup_id, fresh: '1' } });
   };

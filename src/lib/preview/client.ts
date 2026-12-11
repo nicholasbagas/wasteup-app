@@ -14,7 +14,7 @@ const tables: Record<string, Row[]> = {
   deposits: D.deposits, point_ledger: D.ledger, campaigns: D.campaigns, products: D.products, admin_audit_log: D.audit,
   rewards: D.rewards, redemptions: D.redemptions, pickup_requests: D.pickups,
 };
-const userScoped = new Set(['wallets', 'sessions', 'deposits', 'point_ledger', 'redemptions', 'pickup_requests']);
+const userScoped = new Set(['wallets', 'sessions', 'deposits', 'point_ledger', 'redemptions', 'pickup_requests', 'wallet_activity']);
 
 // ---------- realtime tiruan ----------
 const channels = new Set<{ handlers: Handler[] }>();
@@ -68,7 +68,9 @@ class Query implements PromiseLike<{ data: any; error: any; count?: number }> {
   single() { this.one = 'single'; return this; }
 
   private run() {
-    const t = tables[this.table];
+    // Nomor urut ledger (sama dengan kolom identity point_ledger.seq di server): urutan baris ditambahkan.
+    if (this.table === 'point_ledger' || this.table === 'wallet_activity') D.ledger.forEach((r, i) => { if (r.seq == null) r.seq = i + 1; });
+    const t = this.table === 'wallet_activity' ? walletActivity() : tables[this.table];
     if (!t) return { data: null, error: { message: `Tabel ${this.table} tidak ada di pratinjau` } };
     if (this.mode === 'insert') {
       const rows = (Array.isArray(this.payload) ? this.payload : [this.payload]).map((r: Row) => ({ id: D.uid(this.table), created_at: new Date().toISOString(), active_status: true, ...r }));
@@ -86,6 +88,28 @@ class Query implements PromiseLike<{ data: any; error: any; count?: number }> {
   then<A = any, B = never>(ok?: ((v: any) => A | PromiseLike<A>) | null, bad?: ((e: any) => B | PromiseLike<B>) | null) {
     return new Promise((r) => setTimeout(r, 120)).then(() => this.run()).then(ok, bad);
   }
+}
+/** Cermin view wallet_activity (20261211020000): kredit setoran digabung per struk/sesi, transaksi lain satu baris. */
+function walletActivity(): Row[] {
+  const groups = new Map<string, Row>();
+  for (const l of D.ledger) {
+    const isDep = l.transaction_type === 'deposit' || l.transaction_type === 'claim';
+    const dep = isDep ? D.deposits.find((d) => d.id === l.reference_id) : null;
+    const key = dep?.session_id ?? l.id;
+    const g = groups.get(key);
+    if (!g) {
+      groups.set(key, {
+        group_key: key, user_id: l.user_id, kind: isDep ? 'deposit' : l.transaction_type, session_id: dep?.session_id ?? null,
+        points: l.points_change, bottles: isDep ? 1 : 0, created_at: l.created_at, last_seq: l.seq, balance_after: l.balance_after,
+        reference_id: l.reference_id, note: l.note, machine_name: dep?.machines?.machine_name ?? null,
+      });
+    } else {
+      g.points += l.points_change; g.bottles += isDep ? 1 : 0;
+      if (l.created_at > g.created_at) g.created_at = l.created_at;
+      if (l.seq > g.last_seq) { g.last_seq = l.seq; g.balance_after = l.balance_after; g.reference_id = l.reference_id; g.note = l.note; }
+    }
+  }
+  return [...groups.values()];
 }
 function likeRe(v: string) { return new RegExp('^' + v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*') + '$', 'i'); }
 

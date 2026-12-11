@@ -42,7 +42,7 @@ export default function History() {
   return (
     <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(0); setRefreshing(false); }}>
       <TopBar title="Riwayat Transaksi" right={
-        <Pressable accessibilityRole="button" accessibilityLabel="Point Wallet" onPress={() => router.push('/points')} hitSlop={8}
+        <Pressable accessibilityRole="button" accessibilityLabel="Dompet Poin" onPress={() => router.push('/points')} hitSlop={8}
           style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.borderHi }}>
           <Ionicons name="wallet-outline" size={18} color={colors.gold} />
         </Pressable>

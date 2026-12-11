@@ -5,6 +5,7 @@ import { Text } from '@/components/AppText';
 import { Banner, Button, Card, Field, Pill, Screen, SectionTitle, TopBar } from '@/components/ui';
 import { callApi } from '@/lib/api';
 import { fmtDateTime, fmtInt } from '@/lib/format';
+import { isMachineOnline } from '@/lib/machineStatus';
 import { supabase } from '@/lib/supabase';
 import type { Machine } from '@/lib/types';
 import { colors, font, space } from '@/theme';
@@ -55,7 +56,7 @@ export default function AdminMachines() {
         </Card>
       ) : null}
       {list.map((m) => {
-        const online = !!m.last_seen_at && Date.now() - new Date(m.last_seen_at).getTime() < 120000;
+        const online = isMachineOnline(m);
         return (
           <Card key={m.id} style={{ marginBottom: space.sm }}>
             <Text style={[font.body, { fontWeight: '800' }]}>{m.machine_name}</Text>

@@ -24,16 +24,28 @@ export function Gradient({ stops, style, children, vertical, borderRadius }: {
 }) {
   const id = useGradId('g');
   const r = borderRadius ?? (StyleSheet.flatten(style)?.borderRadius as number | undefined) ?? 0;
+  // Ukuran SVG diisi dalam piksel dari onLayout. Dengan width="100%" saja, Android kadang
+  // menggambar gradien dengan ukuran awal yang lebih kecil sehingga muncul strip gelap di kanan.
+  const [size, setSize] = React.useState<{ w: number; h: number } | null>(null);
+  const first = stops[0] ?? 'transparent';
   return (
-    <View style={[{ overflow: 'hidden', borderRadius: r }, style]}>
-      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
-        <Defs>
-          <LinearGradient id={id} x1="0" y1="0" x2={vertical ? '0' : '1'} y2="1">
-            {stops.map((c, i) => <Stop key={i} offset={stops.length === 1 ? 0 : i / (stops.length - 1)} stopColor={c} />)}
-          </LinearGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
-      </Svg>
+    <View
+      style={[{ overflow: 'hidden', borderRadius: r, backgroundColor: first }, style]}
+      onLayout={(e) => {
+        const { width: w, height: h } = e.nativeEvent.layout;
+        if (!size || Math.abs(size.w - w) > 0.5 || Math.abs(size.h - h) > 0.5) setSize({ w, h });
+      }}
+    >
+      {size ? (
+        <Svg style={StyleSheet.absoluteFill} width={size.w} height={size.h} viewBox={`0 0 ${size.w} ${size.h}`} preserveAspectRatio="none">
+          <Defs>
+            <LinearGradient id={id} x1="0" y1="0" x2={vertical ? '0' : '1'} y2="1">
+              {stops.map((c, i) => <Stop key={i} offset={stops.length === 1 ? 0 : i / (stops.length - 1)} stopColor={c} />)}
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width={size.w} height={size.h} fill={`url(#${id})`} />
+        </Svg>
+      ) : null}
       {children}
     </View>
   );
@@ -236,15 +248,16 @@ export function ScaleIcon({ size = 28, color = colors.secondary }: { size?: numb
  * BUKAN logo resmi (logo merek butuh izin pemiliknya). Bila admin mengisi image_url, gambar itu yang dipakai.
  */
 export function ProviderTile({ provider, color, imageUrl, size = 'md', nominal }: { provider: string; color: string; imageUrl?: string | null; size?: 'sm' | 'md' | 'lg'; nominal?: string }) {
-  const dim = { sm: { h: 48, w: 56, fs: Math.min(13, 80 / Math.max(provider.length, 1)), r: 12 }, md: { h: 104, w: '100%' as const, fs: 20, r: 16 }, lg: { h: 130, w: '100%' as const, fs: 28, r: 20 } }[size];
+  const dim = { sm: { h: 52, w: 72, fs: Math.min(14, 96 / Math.max(provider.length, 1)), r: 12 }, md: { h: 104, w: '100%' as const, fs: 20, r: 16 }, lg: { h: 130, w: '100%' as const, fs: 28, r: 20 } }[size];
   return (
-    <View style={{ width: dim.w, height: dim.h, borderRadius: dim.r, overflow: 'hidden' }} accessibilityLabel={provider}>
-      <Gradient stops={[color, shade(color, -0.28)]} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 6 }}>
+    // flexShrink 0: di dalam baris (mis. lembar konfirmasi) kotak tidak boleh menyusut sampai nama penyedia terpotong.
+    <View style={{ width: dim.w, height: dim.h, borderRadius: dim.r, overflow: 'hidden', flexShrink: 0, alignSelf: size === 'sm' ? 'center' : 'stretch' }} accessibilityLabel={provider}>
+      <Gradient stops={[color, shade(color, -0.28)]} style={{ flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', paddingHorizontal: size === 'sm' ? 6 : 10, paddingVertical: 6 }}>
         <View pointerEvents="none" style={{ position: 'absolute', right: -18, top: -18, width: 70, height: 70, borderRadius: 35, backgroundColor: 'rgba(255,255,255,0.12)' }} />
         {imageUrl ? (
           <Image source={{ uri: imageUrl }} resizeMode="contain" style={{ width: '80%', height: '70%' }} />
         ) : (
-          <Text style={{ color: '#fff', fontSize: dim.fs, fontWeight: '800', letterSpacing: size === 'sm' ? 0 : 0.3 }} numberOfLines={1} adjustsFontSizeToFit>{provider}</Text>
+          <Text style={{ color: '#fff', fontSize: dim.fs, fontWeight: '800', letterSpacing: size === 'sm' ? 0 : 0.3, textAlign: 'center', alignSelf: 'stretch' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.2}>{provider}</Text>
         )}
         {nominal && size !== 'sm' ? <Text style={{ color: '#fff', opacity: 0.9, fontSize: 13, fontWeight: '700', marginTop: 2 }}>{nominal}</Text> : null}
       </Gradient>

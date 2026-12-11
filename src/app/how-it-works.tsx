@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import React, { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { Pressable, View, type ScrollViewInstance } from 'react-native';
 import { Text } from '@/components/AppText';
 import { BinIllustration, CUTAWAY_PARTS, type BinView } from '@/components/BinIllustration';
 import { Banner, Card, Screen, SectionTitle, TopBar } from '@/components/ui';
@@ -23,10 +23,10 @@ const STAGES = [
 ];
 
 /** Alur WasteUp 6 langkah, sama dengan Gambar 2 di makalah penelitian (Registrasi → Umpan balik). */
-const FLOW: { t: string; d: string; icon: React.ComponentProps<typeof Ionicons>['name']; href?: '/profile-edit' | '/scanner' | '/points' | '/reward' | '/leaderboard' }[] = [
+const FLOW: { t: string; d: string; icon: React.ComponentProps<typeof Ionicons>['name']; href?: '/profile-edit' | '/scanner' | '/points' | '/reward' | '/leaderboard'; local?: boolean }[] = [
   { t: 'Registrasi', d: 'Buat akun. Setiap setoran dan poin tercatat atas namamu.', icon: 'person-add', href: '/profile-edit' },
   { t: 'Setor', d: 'Masukkan botol yang sudah dipilah ke mesin, lalu pindai QR struk. Banyak botol? Pakai Waste Pickup.', icon: 'scan', href: '/scanner' },
-  { t: 'Identifikasi', d: 'Sensor mesin menimbang botol, mengukur ukurannya, membaca barcode, dan menolak logam.', icon: 'hardware-chip' },
+  { t: 'Identifikasi', d: 'Sensor mesin menimbang botol, mengukur ukurannya, membaca barcode, dan menolak logam.', icon: 'hardware-chip', local: true },
   { t: 'Poin', d: 'Server memeriksa tanda tangan struk, mencatat setoran, dan menghitung poin.', icon: 'star', href: '/points' },
   { t: 'Penukaran', d: 'Tukar poin ke saldo e-wallet atau voucher. Diproses tim WasteUp setelah kamu konfirmasi.', icon: 'gift', href: '/reward' },
   { t: 'Umpan balik', d: 'Lihat riwayat, dampak, dan papan peringkat.', icon: 'trophy', href: '/leaderboard' },
@@ -55,15 +55,26 @@ export default function HowItWorks() {
   const st = STAGES[stage];
   // Tautan langkah hanya aktif setelah masuk (layar tujuannya butuh akun).
   const signedIn = useAuth((s) => !!s.session);
+  // Langkah 3 (Identifikasi) tidak punya layar sendiri: lompat ke bagian "Model mesin",
+  // buka tampilan potongan, dan sorot sensor pada tahap identifikasi.
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const modelY = useRef(0);
+  const showIdentification = () => {
+    setView('potongan');
+    setStage(STAGES.findIndex((x) => x.title.startsWith('IDENTIFIKASI')));
+    scrollRef.current?.scrollTo({ y: Math.max(0, modelY.current - 8), animated: true });
+  };
   return (
-    <Screen>
+    <Screen scrollRef={scrollRef}>
       <TopBar title="Cara Kerja WasteUp" />
       <SectionTitle title="Alur WasteUp dalam 6 langkah" />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.lg }}>
         {FLOW.map((x, i) => ({ ...x, href: signedIn ? x.href : undefined })).map((f, i) => (
-          <Pressable key={f.t} onPress={f.href ? () => router.push(f.href!) : undefined} accessibilityRole={f.href ? 'link' : 'text'}
+          <Pressable key={f.t} onPress={f.local ? showIdentification : f.href ? () => router.push(f.href!) : undefined}
+            accessibilityRole={f.href || f.local ? 'link' : 'text'}
             accessibilityLabel={`Langkah ${i + 1}, ${f.t}. ${f.d}`}
-            style={({ pressed }) => [{ width: '48.5%', backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: space.md }, pressed && f.href ? { opacity: 0.75 } : null]}>
+            accessibilityHint={f.local ? 'Menampilkan sensor mesin di bagian Model mesin' : undefined}
+            style={({ pressed }) => [{ width: '48.5%', backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: space.md }, pressed && (f.href || f.local) ? { opacity: 0.75 } : null]}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ color: '#1B1405', fontWeight: '800' }}>{i + 1}</Text>
@@ -99,7 +110,9 @@ export default function HowItWorks() {
         ))}
       </Card>
 
-      <SectionTitle title="Model mesin" />
+      <View onLayout={(e) => { modelY.current = e.nativeEvent.layout.y; }}>
+        <SectionTitle title="Model mesin" />
+      </View>
       <Card style={{ alignItems: 'center' }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: space.md, justifyContent: 'center' }}>
           {VIEWS.map((v) => (
@@ -138,7 +151,7 @@ export default function HowItWorks() {
         <Text style={[font.tiny, { marginTop: 6 }]}>Opsi motor pemutar botol masih tahap perencanaan dan pengujian; belum ada di firmware utama.</Text>
       </Card>
 
-      <SectionTitle title="Detail alur (8 tahap)" />
+      <SectionTitle title={`Detail alur (${STAGES.length} tahap)`} />
       <Card>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {STAGES.map((s, i) => (

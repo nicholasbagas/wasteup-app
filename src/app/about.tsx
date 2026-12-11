@@ -34,7 +34,9 @@ export default function About() {
       <View style={{ alignItems: 'center', marginBottom: space.md }}>
         <LogoMark size={64} />
         <Text style={[font.h2, { marginTop: space.sm }]}>WasteUp</Text>
+        {/* Slogan utama + tagline pendamping, sama dengan profil perusahaan dan layar lain. */}
         <Text style={{ color: colors.gold, fontWeight: '700' }}>Turn Waste Into Poin</Text>
+        <Text style={[font.tiny, { marginTop: 2 }]}>Your Waste, Your Value.</Text>
       </View>
       <Text style={[font.body, { lineHeight: 22 }]}>
         WasteUp mengubah setoran botol plastik yang sudah dipilah menjadi poin yang bisa ditukar dengan saldo e-wallet atau voucher. Tujuannya membuat memilah sampah menjadi kebiasaan yang langsung menguntungkan.

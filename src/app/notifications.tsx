@@ -19,7 +19,7 @@ export default function Notifications() {
     (async () => {
       const now = new Date().toISOString();
       const [{ data: l }, { data: c }] = await Promise.all([
-        supabase.from('point_ledger').select('*').order('created_at', { ascending: false }).limit(20),
+        supabase.from('point_ledger').select('*').order('created_at', { ascending: false }).order('seq', { ascending: false }).limit(20),
         supabase.from('campaigns').select('id, campaign_name, multiplier, end_date').eq('active_status', true).lte('start_date', now).gte('end_date', now),
       ]);
       setLedger((l as LedgerRow[]) ?? []);

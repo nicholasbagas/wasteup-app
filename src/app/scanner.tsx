@@ -44,9 +44,9 @@ const ERR: Record<string, { title: string; cause: string; action: string; icon: 
   MACHINE_UNAVAILABLE: { icon: 'construct', title: 'Mesin sedang tidak beroperasi', cause: 'Mesin dalam perawatan atau dinonaktifkan pengelola.', action: 'Gunakan mesin lain. Lihat daftar di menu Lokasi mesin.' },
   ACTIVE_SESSION_ELSEWHERE: { icon: 'radio', title: 'Masih ada sesi aktif', cause: 'Akunmu masih tersambung ke mesin lain.', action: 'Buka sesi tersebut dan akhiri dulu, lalu pindai lagi.' },
   CLAIM_EXPIRED: { icon: 'time', title: 'QR klaim kedaluwarsa', cause: 'QR klaim hanya berlaku 2 menit setelah sesi selesai.', action: 'Poin sesi ini tidak bisa diklaim lagi. Lain kali, scan QR sesi sebelum memasukkan botol.' },
-  RECEIPT_USED: { icon: 'copy', title: 'QR struk sudah diklaim', cause: 'Setiap QR struk punya ID acak dan hanya bisa diklaim sekali.', action: 'Cek Point Wallet. Bila poinnya tidak ada di akunmu, hubungi bantuan dengan ID struk di layar mesin.' },
+  RECEIPT_USED: { icon: 'copy', title: 'QR struk sudah diklaim', cause: 'Setiap QR struk punya ID acak dan hanya bisa diklaim sekali.', action: 'Cek Dompet Poin. Bila poinnya tidak ada di akunmu, hubungi bantuan dengan ID struk di layar mesin.' },
   TOO_MANY_RECEIPTS: { icon: 'hourglass', title: 'Terlalu banyak struk', cause: 'Akunmu mengklaim lebih dari 30 struk dalam satu jam.', action: 'Tunggu sebentar, lalu coba lagi.' },
-  ALREADY_CLAIMED: { icon: 'copy', title: 'Poin sudah diklaim', cause: 'Sesi ini sudah pernah diklaim. Klaim ganda otomatis ditolak.', action: 'Cek Poin saya. Bila poinnya tidak ada di akunmu, hubungi bantuan.' },
+  ALREADY_CLAIMED: { icon: 'copy', title: 'Poin sudah diklaim', cause: 'Sesi ini sudah pernah diklaim. Klaim ganda otomatis ditolak.', action: 'Cek Dompet Poin. Bila poinnya tidak ada di akunmu, hubungi bantuan.' },
   NETWORK: { icon: 'wifi', title: 'Koneksi bermasalah', cause: 'HP tidak bisa menghubungi server WasteUp.', action: 'Periksa koneksi internet, lalu coba lagi. Belum ada yang tercatat.' },
   NOT_CONFIGURED: { icon: 'settings', title: 'Server belum diatur', cause: 'Aplikasi ini belum terhubung ke server WasteUp.', action: 'Gunakan Mode Demo untuk mencoba alurnya.' },
 };

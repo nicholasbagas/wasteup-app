@@ -87,6 +87,23 @@ export interface LedgerRow {
   balance_after: number;
   note: string | null;
   created_at: string;
+  /** Nomor urut yang selalu naik; pemecah urutan bila created_at sama (satu struk = satu transaksi DB). */
+  seq?: number;
+}
+/** Baris view wallet_activity: kredit setoran digabung per struk/sesi; transaksi lain satu baris. */
+export interface WalletActivity {
+  group_key: string;
+  user_id: string;
+  kind: 'deposit' | 'admin_adjustment' | 'redeem' | 'redeem_refund';
+  session_id: string | null;
+  points: number;
+  bottles: number;
+  created_at: string;
+  last_seq: number;
+  balance_after: number;
+  reference_id: string;
+  note: string | null;
+  machine_name: string | null;
 }
 
 export type RewardCategory = 'ewallet' | 'voucher';

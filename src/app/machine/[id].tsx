@@ -7,6 +7,7 @@ import { Button, Card, Empty, Loading, Pill, Row, Screen, TopBar } from '@/compo
 import { fmtDateTime, fmtInt } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import type { Machine } from '@/lib/types';
+import { isMachineOnline, machineStatus } from '@/lib/machineStatus';
 import { colors, font, radius, space } from '@/theme';
 
 export default function MachineDetail() {
@@ -15,7 +16,7 @@ export default function MachineDetail() {
   useEffect(() => {
     supabase.from('machines').select('*').eq('id', id).maybeSingle().then(({ data }) => {
       const row = data as Machine | null;
-      if (row) row.is_online = !!row.last_seen_at && Date.now() - new Date(row.last_seen_at).getTime() < 120000;
+      if (row) row.is_online = isMachineOnline({ last_seen_at: row.last_seen_at });
       setM(row);
     });
   }, [id]);
@@ -28,8 +29,7 @@ export default function MachineDetail() {
       <Card style={{ alignItems: 'center' }}>
         <BinIllustration width={230} active={m.is_online} />
         <View style={{ flexDirection: 'row', gap: 6, marginTop: space.sm }}>
-          <Pill label={m.is_online ? 'Online' : 'Offline'} tone={m.is_online ? 'green' : 'gray'} />
-          <Pill label={m.operational_status === 'full' ? 'Penuh' : m.operational_status === 'active' ? 'Tersedia' : m.operational_status} tone={m.operational_status === 'active' ? 'green' : 'red'} />
+          <Pill label={machineStatus(m).label} tone={machineStatus(m).pill} />
         </View>
       </Card>
       <Card style={{ marginTop: space.md }}>

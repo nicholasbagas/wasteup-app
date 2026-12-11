@@ -7,7 +7,7 @@ import { BottleBadge, Gradient, GoldCoin, LeafGlow, Segmented } from '@/componen
 import { Banner, Button, Card, Empty, Screen, Skeleton, SkeletonList, Stat, TopBar } from '@/components/ui';
 import { fmtDateTime, fmtInt, fmtWeight, LEDGER_LABEL } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
-import type { LedgerRow } from '@/lib/types';
+import type { LedgerRow, WalletActivity } from '@/lib/types';
 import { useWallet } from '@/store/wallet';
 import { colors, font, gradients, radius, space } from '@/theme';
 
@@ -23,18 +23,25 @@ export default function WalletScreen() {
   const params = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<'history' | 'stats'>(params.tab === 'about' ? 'stats' : 'history');
 
+  const [last, setLast] = useState<WalletActivity | null>(null);
   const load = useCallback(async (from = 0) => {
-    const { data } = await supabase.from('point_ledger').select('*').order('created_at', { ascending: false }).range(from, from + PAGE - 1);
+    // seq memecah urutan baris yang created_at-nya sama (semua botol satu struk dicatat dalam satu transaksi).
+    const [{ data }, act] = await Promise.all([
+      supabase.from('point_ledger').select('*').order('created_at', { ascending: false }).order('seq', { ascending: false }).range(from, from + PAGE - 1),
+      from === 0 ? supabase.from('wallet_activity').select('*').order('created_at', { ascending: false }).order('last_seq', { ascending: false }).limit(1) : Promise.resolve(null),
+    ]);
     const list = (data as LedgerRow[]) ?? [];
     setRows((prev) => (from === 0 || !prev ? list : [...prev, ...list]));
     setMore(list.length === PAGE);
+    if (act) setLast(((act.data as WalletActivity[]) ?? [])[0] ?? null);
   }, []);
   useFocusEffect(useCallback(() => { load(0); }, [load, version]));
 
-  const lastGain = rows && rows[0] && rows[0].points_change > 0 ? rows[0].points_change : null;
+  // Transaksi terakhir = total satu struk (mis. 4 botol = +158), bukan satu botol.
+  const lastGain = last && last.points > 0 ? last.points : null;
   return (
     <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await Promise.all([load(0), useWallet.getState().load()]); setRefreshing(false); }}>
-      <TopBar title="Point Wallet" />
+      <TopBar title="Dompet Poin" />
       {sync === 'offline' ? <Banner tone="warning" icon="cloud-offline" text="Menunggu sinkronisasi. Tarik ke bawah untuk memuat ulang saldo dari server." /> : null}
       <Gradient stops={gradients.hero} style={{ borderRadius: radius.xl, borderWidth: 1, borderColor: colors.borderHi }}>
         <LeafGlow size={150} style={{ right: 60, top: -50 }} opacity={0.18} />

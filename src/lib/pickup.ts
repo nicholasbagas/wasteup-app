@@ -23,8 +23,8 @@ export const TIME_SLOTS: { k: 'morning' | 'afternoon'; label: string }[] = [
 export const slotLabel = (k: string) => TIME_SLOTS.find((s) => s.k === k)?.label ?? '-';
 
 export const PICKUP_STATUS: Record<PickupStatus, { label: string; badge: string; color: string; bg: string }> = {
-  waiting: { label: 'Menunggu Petugas', badge: 'WAITING FOR PICKUP', color: PICKUP_GOLD, bg: '#2E2610' },
-  assigned: { label: 'Petugas Ditugaskan', badge: 'WAITING FOR PICKUP', color: PICKUP_GOLD, bg: '#2E2610' },
+  waiting: { label: 'Menunggu Petugas', badge: 'MENUNGGU PENJEMPUTAN', color: PICKUP_GOLD, bg: '#2E2610' },
+  assigned: { label: 'Petugas Ditugaskan', badge: 'MENUNGGU PENJEMPUTAN', color: PICKUP_GOLD, bg: '#2E2610' },
   ready: { label: 'Sampah Dijemput', badge: 'READY', color: PICKUP_GREEN, bg: '#123D27' },
   cancelled: { label: 'Dibatalkan', badge: 'DIBATALKAN', color: '#FF7A6B', bg: '#3A1714' },
 };

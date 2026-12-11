@@ -1,15 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React from 'react';
-import { ActivityIndicator, Animated, Pressable, ScrollView, StyleSheet, TextInput, View, type TextInputProps, type ViewStyle, type StyleProp, RefreshControl } from 'react-native';
+import { ActivityIndicator, Animated, Pressable, ScrollView, StyleSheet, TextInput, View, type TextInputProps, type ViewStyle, type StyleProp, type ScrollViewInstance, RefreshControl } from 'react-native';
 import { FONT, Text } from '@/components/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, font, radius, shadow, space } from '@/theme';
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
-export function Screen({ children, scroll = true, scrollEnabled = true, refreshing, onRefresh, padded = true, bg = colors.bg, edges }: {
+export function Screen({ children, scroll = true, scrollEnabled = true, refreshing, onRefresh, padded = true, bg = colors.bg, edges, scrollRef }: {
   children: React.ReactNode; scroll?: boolean;
+  /** Ref ke ScrollView halaman, untuk melompat ke bagian tertentu (scrollTo). */
+  scrollRef?: React.Ref<ScrollViewInstance>;
   /** false = halaman berhenti menggulir sementara (mis. saat jari menggeser peta di dalamnya). */
   scrollEnabled?: boolean; refreshing?: boolean; onRefresh?: () => void; padded?: boolean; bg?: string;
   edges?: ('top' | 'bottom' | 'left' | 'right')[];
@@ -19,6 +21,7 @@ export function Screen({ children, scroll = true, scrollEnabled = true, refreshi
     <SafeAreaView style={{ flex: 1, backgroundColor: bg }} edges={edges ?? ['top', 'left', 'right']}>
       {scroll ? (
         <ScrollView
+          ref={scrollRef}
           scrollEnabled={scrollEnabled}
           contentContainerStyle={inner}
           keyboardShouldPersistTaps="handled"

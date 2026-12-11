@@ -6,6 +6,7 @@
 import React, { useState } from 'react';
 import { Pressable, View, type LayoutChangeEvent } from 'react-native';
 import { Text } from '@/components/AppText';
+import { machineStatus } from '@/lib/machineStatus';
 import type { Machine } from '@/lib/types';
 import { colors } from '@/theme';
 
@@ -30,7 +31,7 @@ export function MachineMap({ machines, me, onSelect }: { machines: Machine[]; me
       <View style={{ position: 'absolute', left: '-10%', right: '-10%', top: '46%', height: 14, backgroundColor: '#1E4A66', transform: [{ rotate: '-8deg' }] }} />
       {size.w > 0 && pts.map((m) => {
         const { x, y } = xy({ lat: m.latitude!, lng: m.longitude! });
-        const c = !m.is_online ? colors.textFaint : m.operational_status === 'full' ? colors.danger : colors.primary;
+        const c = machineStatus(m).color;
         return (
           <Pressable key={m.id} accessibilityLabel={m.machine_name} onPress={() => { setSel(m.id); onSelect(m.id); }}
             style={{ position: 'absolute', left: x - 14, top: y - 14, width: 28, height: 28, borderRadius: 14, backgroundColor: c, borderWidth: 3, borderColor: '#fff', boxShadow: '0 1px 4px rgba(0,0,0,.35)' } as any} />
@@ -42,7 +43,7 @@ export function MachineMap({ machines, me, onSelect }: { machines: Machine[]; me
         return (
           <View style={{ position: 'absolute', left: 10, right: 10, bottom: 10, backgroundColor: colors.surface, borderRadius: 12, padding: 10 }}>
             <Text style={{ fontWeight: '800' }}>{m.machine_name}</Text>
-            <Text style={{ fontSize: 12, color: colors.textMuted }}>{m.machine_code} · {m.is_online ? 'Online' : 'Offline'} · {m.operational_status === 'full' ? 'Penuh' : 'Tersedia'} ({Math.round(Number(m.fill_percentage))}%)</Text>
+            <Text style={{ fontSize: 12, color: colors.textMuted }}>{m.machine_code} · {machineStatus(m).label} · terisi {Math.round(Number(m.fill_percentage))}%</Text>
           </View>
         );
       })() : null}

@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, View, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { useIsFocused } from 'expo-router';
 import { Text } from '@/components/AppText';
 import { useGradId } from '@/components/Brand';
 import { colors } from '@/theme';
@@ -65,16 +66,30 @@ export function Confetti({ count = 40, bursts = 2, height }: { count?: number; b
   );
 }
 
+/**
+ * Animasi hiasan (sinar, denyut, kelip, melayang) hanya berjalan sebentar (±12 detik) lalu berhenti,
+ * dan berhenti saat layar tidak sedang dilihat. Animasi tanpa akhir menguras baterai dan membuat
+ * alat uji otomatis (uiautomator) tidak pernah "idle".
+ */
+const AMBIENT_MS = 12000;
+const ambient = (cycleMs: number) => ({ iterations: Math.max(1, Math.round(AMBIENT_MS / cycleMs)) });
+function useStill() {
+  const reduced = useReducedMotion();
+  const focused = useIsFocused();
+  return { reduced, still: reduced || !focused };
+}
+
 /** Sinar matahari keemasan yang berputar pelan di belakang ikon. */
 export function Rays({ size = 260, color = colors.gold, opacity = 0.22 }: { size?: number; color?: string; opacity?: number }) {
   const spin = useRef(new Animated.Value(0)).current;
-  const reduced = useReducedMotion();
+  const { still } = useStill();
   useEffect(() => {
-    if (reduced) return;
-    const loop = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 16000, easing: Easing.linear, useNativeDriver: true }));
+    if (still) return;
+    spin.setValue(0);
+    const loop = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 16000, easing: Easing.linear, useNativeDriver: true }), ambient(16000));
     loop.start();
     return () => loop.stop();
-  }, [reduced]);
+  }, [still]);
   const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
   const rays = 14;
   const gid_rayFade = useGradId('ray');
@@ -100,13 +115,13 @@ export function Rays({ size = 260, color = colors.gold, opacity = 0.22 }: { size
 /** Cincin cahaya yang berdenyut keluar. */
 export function GlowPulse({ size = 140, color = colors.primary }: { size?: number; color?: string }) {
   const a = useRef(new Animated.Value(0)).current;
-  const reduced = useReducedMotion();
+  const { still } = useStill();
   useEffect(() => {
-    if (reduced) return;
-    const loop = Animated.loop(Animated.timing(a, { toValue: 1, duration: 1600, easing: Easing.out(Easing.quad), useNativeDriver: true }));
+    if (still) return;
+    const loop = Animated.loop(Animated.timing(a, { toValue: 1, duration: 1600, easing: Easing.out(Easing.quad), useNativeDriver: true }), ambient(1600));
     loop.start();
     return () => loop.stop();
-  }, [reduced]);
+  }, [still]);
   return (
     <Animated.View pointerEvents="none" style={{
       position: 'absolute', width: size, height: size, borderRadius: size / 2, borderWidth: 3, borderColor: color,
@@ -120,18 +135,19 @@ export function GlowPulse({ size = 140, color = colors.primary }: { size?: numbe
 export function Sparkles({ size = 220 }: { size?: number }) {
   const spots = useMemo(() => [[0.1, 0.2], [0.85, 0.15], [0.05, 0.7], [0.9, 0.65], [0.5, 0.02], [0.72, 0.9], [0.25, 0.92]], []);
   const vals = useRef(spots.map(() => new Animated.Value(0))).current;
-  const reduced = useReducedMotion();
+  const { reduced, still } = useStill();
   useEffect(() => {
-    if (reduced) return;
+    if (still) return;
     const loops = vals.map((v, i) => Animated.loop(Animated.sequence([
       Animated.delay(i * 220),
       Animated.timing(v, { toValue: 1, duration: 500, useNativeDriver: true }),
       Animated.timing(v, { toValue: 0, duration: 700, useNativeDriver: true }),
       Animated.delay(600),
-    ])));
-    loops.forEach((l) => l.start());
+    ]), ambient(1800 + i * 220)));
+    // Setelah selesai, bintang tetap tampil diam (tidak hilang).
+    loops.forEach((l, i) => l.start(({ finished }) => { if (finished) vals[i].setValue(0.8); }));
     return () => loops.forEach((l) => l.stop());
-  }, [reduced]);
+  }, [still]);
   return (
     <View pointerEvents="none" style={{ position: 'absolute', width: size, height: size }} importantForAccessibility="no-hide-descendants">
       {spots.map(([x, y], i) => (
@@ -146,16 +162,16 @@ export function Sparkles({ size = 220 }: { size?: number }) {
 /** Membungkus anak dengan gerakan naik-turun pelan. */
 export function Floating({ children, distance = 8, duration = 1800 }: { children: React.ReactNode; distance?: number; duration?: number }) {
   const a = useRef(new Animated.Value(0)).current;
-  const reduced = useReducedMotion();
+  const { still } = useStill();
   useEffect(() => {
-    if (reduced) return;
+    if (still) return;
     const loop = Animated.loop(Animated.sequence([
       Animated.timing(a, { toValue: 1, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
       Animated.timing(a, { toValue: 0, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-    ]));
+    ]), ambient(duration * 2));
     loop.start();
     return () => loop.stop();
-  }, [reduced]);
+  }, [still]);
   return <Animated.View style={{ transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [0, -distance] }) }] }}>{children}</Animated.View>;
 }
 

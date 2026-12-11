@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { PillButton } from '@/components/Brand';
 import { GlowPulse, PopIn } from '@/components/Celebrate';
@@ -14,7 +14,7 @@ import type { PickupRequest } from '@/lib/types';
 import { colors, font, radius, space } from '@/theme';
 
 /**
- * Screen 02 (WAITING FOR PICKUP) dan Screen 03 (READY) — satu layar, isinya mengikuti status dari server.
+ * Screen 02 (MENUNGGU PENJEMPUTAN) dan Screen 03 (READY) — satu layar, isinya mengikuti status dari server.
  * Status hanya berubah lewat petugas/admin di server; layar ini diperbarui realtime.
  */
 export default function PickupStatus() {
@@ -22,7 +22,6 @@ export default function PickupStatus() {
   const [p, setP] = useState<PickupRequest | null>(null);
   const [missing, setMissing] = useState(false);
   const [detail, setDetail] = useState(false);
-  const [askCancel, setAskCancel] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const isNew = fresh === '1';
@@ -40,11 +39,20 @@ export default function PickupStatus() {
   }, [id]);
   useEffect(() => { if (isNew) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); }, []);
 
+  // Konfirmasi lewat dialog sistem (Alert): selalu di tengah layar dan menghormati safe-area/navigasi gestur,
+  // tidak lagi kartu di dasar halaman yang bisa tertutup garis navigasi.
+  const askCancel = () => {
+    if (!p) return;
+    Alert.alert(`Batalkan permintaan #${p.code}?`, 'Kamu bisa mengajukan lagi kapan saja.', [
+      { text: 'Tidak', style: 'cancel' },
+      { text: 'Ya, Batalkan', style: 'destructive', onPress: () => { cancel(); } },
+    ]);
+  };
   const cancel = async () => {
     if (!p) return;
     setBusy(true); setErr(null);
     const { data, error } = await supabase.rpc('cancel_pickup_request', { p_id: p.id, p_reason: null });
-    setBusy(false); setAskCancel(false);
+    setBusy(false);
     if (error) return setErr('Tidak bisa terhubung ke server. Permintaan belum dibatalkan.');
     if (!data?.ok) return setErr(data?.message ?? 'Permintaan tidak bisa dibatalkan.');
     load();
@@ -88,7 +96,7 @@ export default function PickupStatus() {
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: st.color, borderRadius: radius.md, paddingHorizontal: 16, paddingVertical: 8, marginTop: space.md }}>
             <Ionicons name={p.status === 'cancelled' ? 'close-circle-outline' : 'time-outline'} size={20} color={p.status === 'cancelled' ? '#fff' : '#2A1C02'} />
-            <Text style={{ color: p.status === 'cancelled' ? '#fff' : '#2A1C02', fontWeight: '800', fontSize: 17, marginLeft: 8, letterSpacing: 0.3 }}>{st.badge}</Text>
+            <Text style={{ color: p.status === 'cancelled' ? '#fff' : '#2A1C02', fontWeight: '800', fontSize: 17, marginLeft: 8, letterSpacing: 0.3, flexShrink: 1, textAlign: 'center' }}>{st.badge}</Text>
           </View>
           {waiting ? <Text style={[font.small, { marginTop: space.md }]}>Estimasi Penjemputan: <Text style={{ color: colors.text, fontWeight: '700' }}>{SLA_TEXT}</Text></Text> : null}
           {p.status === 'cancelled' ? (
@@ -103,7 +111,7 @@ export default function PickupStatus() {
         <View style={{ flexDirection: 'row', marginTop: space.md, borderRadius: radius.md, borderWidth: 1.5, borderColor: PICKUP_GOLD, backgroundColor: '#2E2610', padding: space.md }}>
           <Ionicons name="time-outline" size={20} color={PICKUP_GOLD} />
           <Text style={{ color: colors.text, fontSize: 14, lineHeight: 20, marginLeft: space.sm, flex: 1 }}>
-            {p.status === 'assigned' && p.officer_name ? `Petugas ${p.officer_name} akan menghubungi ${p.phone} sebelum penjemputan.` : 'Petugas akan menghubungi Anda sebelum penjemputan.'} Silakan siapkan sampah Anda di lokasi.
+            {p.status === 'assigned' && p.officer_name ? `Petugas ${p.officer_name} akan menghubungi ${p.phone} sebelum penjemputan.` : 'Petugas akan menghubungimu sebelum penjemputan.'} Siapkan botolmu di lokasi, ya.
           </Text>
         </View>
       ) : null}
@@ -137,7 +145,7 @@ export default function PickupStatus() {
         {ready ? (
           <View style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: colors.border, marginTop: space.md, paddingTop: space.md }}>
             <Ionicons name="information-circle-outline" size={16} color={colors.textMuted} />
-            <Text style={[font.small, { marginLeft: 6, flex: 1 }]}>Sampah Anda telah diverifikasi oleh petugas lapangan. Poin diberikan setelah penyortiran dan penilaian di fasilitas WasteUp.</Text>
+            <Text style={[font.small, { marginLeft: 6, flex: 1 }]}>Botolmu sudah diverifikasi petugas lapangan. Poin diberikan setelah penyortiran dan penilaian di fasilitas WasteUp.</Text>
           </View>
         ) : null}
       </Card>
@@ -159,22 +167,11 @@ export default function PickupStatus() {
 
       {/* Aksi */}
       <View style={{ marginTop: space.xl, gap: space.sm }}>
-        {ready ? <PillButton title={detail ? 'Sembunyikan Detail' : 'Lihat Detail Pickup'} trailing={false} height={52} onPress={() => setDetail(!detail)} /> : null}
+        {ready ? <PillButton title={detail ? 'Sembunyikan Detail' : 'Lihat Detail Penjemputan'} trailing={false} height={52} onPress={() => setDetail(!detail)} /> : null}
         {waiting ? <PillButton title="Hubungi Bantuan" tone="outline" height={50} onPress={() => router.push('/help')} /> : null}
         <PillButton title="Kembali ke Beranda" tone="outline" height={50} onPress={() => router.replace('/home')} />
         {p.status === 'waiting' ? (
-          askCancel ? (
-            <Card style={{ borderColor: colors.danger }}>
-              <Text style={[font.body, { fontWeight: '700' }]}>Batalkan permintaan #{p.code}?</Text>
-              <Text style={font.small}>Kamu bisa mengajukan lagi kapan saja.</Text>
-              <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.md }}>
-                <PillButton title="Ya, Batalkan" tone="outline" height={46} style={{ flex: 1 }} loading={busy} onPress={cancel} />
-                <PillButton title="Tidak" trailing={false} height={46} style={{ flex: 1 }} disabled={busy} onPress={() => setAskCancel(false)} />
-              </View>
-            </Card>
-          ) : (
-            <PillButton title="Batalkan Permintaan" tone="outline" height={46} onPress={() => setAskCancel(true)} style={{ opacity: 0.85 }} />
-          )
+          <PillButton title="Batalkan Permintaan" tone="outline" height={46} loading={busy} onPress={askCancel} style={{ opacity: 0.85 }} />
         ) : null}
       </View>
     </Screen>

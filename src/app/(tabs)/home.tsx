@@ -5,13 +5,14 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Path, Stop } from 'react-native-svg';
 import { Text } from '@/components/AppText';
-import { Bottle, Gradient, GoldCoin, LeafGlow, OutlineChip, PillButton, ScaleIcon, useGradId } from '@/components/Brand';
-import { DepositRow } from '@/components/DepositRow';
+import { Bottle, BottleBadge, Gradient, GoldCoin, LeafGlow, OutlineChip, PillButton, ScaleIcon, useGradId } from '@/components/Brand';
+import { TruckIcon } from '@/components/TruckIcon';
 import { LogoMark } from '@/components/Logo';
 import { Banner, Card, Empty, Screen, SectionTitle, Skeleton, SkeletonList } from '@/components/ui';
-import { fmtDistance, fmtInt, fmtWeight, haversineKm } from '@/lib/format';
+import { fmtDateTime, fmtDistance, fmtInt, fmtWeight, haversineKm } from '@/lib/format';
+import { machineStatus } from '@/lib/machineStatus';
 import { supabase } from '@/lib/supabase';
-import type { Deposit, LeaderboardData, LedgerRow, Machine, SessionRow } from '@/lib/types';
+import type { LeaderboardData, Machine, SessionRow, WalletActivity } from '@/lib/types';
 import { firstName, useAuth } from '@/store/auth';
 import { useWallet } from '@/store/wallet';
 import { colors, font, gradients, radius, space } from '@/theme';
@@ -31,7 +32,7 @@ export default function Home() {
   const wallet = useWallet((s) => s.wallet);
   const sync = useWallet((s) => s.sync);
   const version = useWallet((s) => s.version);
-  const [recent, setRecent] = useState<Deposit[] | null>(null);
+  const [recent, setRecent] = useState<WalletActivity | null | undefined>(undefined);
   const [lastGain, setLastGain] = useState<number | null>(null);
   const [lastSession, setLastSession] = useState<LastSession | null>(null);
   const [nearest, setNearest] = useState<{ m: Machine; km: number | null; why: 'near' | 'last' | 'any' } | null>(null);
@@ -40,19 +41,21 @@ export default function Home() {
   const tip = useMemo(() => TIPS[Math.floor(Date.now() / 86400000) % TIPS.length], []);
 
   const load = useCallback(async () => {
-    const [{ data: d }, { data: s }, { data: l }, { data: ms }, { data: lb }] = await Promise.all([
-      supabase.from('deposits').select('*, machines(machine_name, machine_code), products(product_name)').order('created_at', { ascending: false }).limit(1),
+    const [{ data: act }, { data: s }, { data: ms }, { data: lb }] = await Promise.all([
+      // Satu sumber "transaksi": view wallet_activity (setoran digabung per struk). Lihat migrasi 20261211020000.
+      supabase.from('wallet_activity').select('*').order('created_at', { ascending: false }).order('last_seq', { ascending: false }).limit(10),
       supabase.from('sessions').select('*, machines(machine_name)').order('started_at', { ascending: false }).limit(1),
-      supabase.from('point_ledger').select('*').order('created_at', { ascending: false }).limit(1),
       supabase.from('machine_map').select('*'),
       supabase.rpc('leaderboard', { p_period: 'month' }),
     ]);
-    setRecent((d as Deposit[]) ?? []);
+    const acts = (act as WalletActivity[]) ?? [];
+    setRecent(acts.find((a) => a.kind === 'deposit') ?? null);
     setBoard((lb as LeaderboardData) ?? null);
     const sess = (s?.[0] as LastSession) ?? null;
     setLastSession(sess);
-    const led = (l?.[0] as LedgerRow) ?? null;
-    setLastGain(led && led.points_change > 0 ? led.points_change : null);
+    // "Transaksi terakhir" = total satu struk (+158 untuk 4 botol), bukan satu botol.
+    const lastAct = acts[0] ?? null;
+    setLastGain(lastAct && lastAct.points > 0 ? lastAct.points : null);
 
     // Mesin terdekat: lokasi hanya dipakai kalau izin SUDAH diberikan (Home tidak memunculkan dialog izin).
     const list = ((ms as Machine[]) ?? []).filter((m) => m.operational_status !== 'inactive');
@@ -145,19 +148,20 @@ export default function Home() {
         <View style={{ padding: space.lg, paddingVertical: space.xl, flexDirection: 'row', alignItems: 'center' }}>
           <GoldCoin size={58} />
           <View style={{ flex: 1, marginLeft: space.lg }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text style={{ color: colors.text, fontSize: 14 }}>Saldo Poin Kamu</Text>
+            {/* Bungkus (wrap) agar label & tombol tidak bertumpuk saat ukuran huruf sistem besar. */}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+              <Text style={{ color: colors.text, fontSize: 14, flexShrink: 1, minWidth: 90 }}>Saldo Poin Kamu</Text>
               <OutlineChip label="Lihat Detail" onPress={() => router.push('/points')} />
             </View>
             {wallet ? (
-              <Text style={{ color: colors.white, fontSize: 36, fontWeight: '800', lineHeight: 44 }} accessibilityLabel={`${fmtInt(wallet.balance)} poin`}>
+              <Text style={{ color: colors.white, fontSize: 36, fontWeight: '800', lineHeight: 44 }} numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={`${fmtInt(wallet.balance)} poin`}>
                 {fmtInt(wallet.balance)} <Text style={{ fontSize: 20, fontWeight: '700', color: colors.white }}>Poin</Text>
               </Text>
             ) : <Skeleton width={130} height={36} style={{ marginVertical: 4 }} />}
             {lastGain ? (
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Ionicons name="arrow-up" size={14} color={colors.secondary} />
-                <Text style={{ color: colors.textMuted, fontSize: 13, marginLeft: 4 }}><Text style={{ color: colors.secondary, fontSize: 13, fontWeight: '700' }}>+{fmtInt(lastGain)}</Text> dari transaksi terakhir</Text>
+                <Text style={{ color: colors.textMuted, fontSize: 13, marginLeft: 4, flexShrink: 1 }}><Text style={{ color: colors.secondary, fontSize: 13, fontWeight: '700' }}>+{fmtInt(lastGain)}</Text> dari transaksi terakhir</Text>
               </View>
             ) : <Text style={{ color: colors.textFaint, fontSize: 13 }}>Poin bertambah setelah server mengonfirmasi.</Text>}
           </View>
@@ -171,7 +175,7 @@ export default function Home() {
       {/* Waste Pickup */}
       <Card onPress={() => router.push('/pickup')} style={{ marginTop: space.md, flexDirection: 'row', alignItems: 'center' }}>
         <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="car" size={24} color={colors.secondary} />
+          <TruckIcon size={26} color={colors.secondary} />
         </View>
         <View style={{ flex: 1, marginLeft: space.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -187,7 +191,7 @@ export default function Home() {
 
       {/* Statistik */}
       <Card style={{ marginTop: space.lg, paddingHorizontal: space.md }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, gap: 4 }}>
           <Text style={[font.h3, { flexShrink: 1 }]}>Statistik Daur Ulang Kamu</Text>
           <Pressable onPress={() => router.push('/points')} hitSlop={10} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', marginLeft: 8 }}>
             <Text style={{ color: colors.secondary, fontWeight: '600', fontSize: 13 }}>Lihat Semua</Text>
@@ -219,43 +223,42 @@ export default function Home() {
       </Card>
 
       {/* Aktivitas terbaru */}
-      <SectionTitle title="Aktivitas Terbaru" action={recent && recent.length ? 'Lihat Semua' : undefined} onAction={() => router.push('/history')} />
+      <SectionTitle title="Aktivitas Terbaru" action={recent ? 'Lihat Semua' : undefined} onAction={() => router.push('/history')} />
       <Card style={{ paddingVertical: space.xs }}>
-        {recent === null ? <SkeletonList rows={1} /> : recent.length ? recent.map((d) => (
-          <DepositRow key={d.id} showId
-            d={{ ...d, product_name: d.products?.product_name }}
-            onPress={() => router.push({ pathname: '/transaction/[id]', params: { id: d.id } })}
-          />
-        )) : (
+        {recent === undefined ? <SkeletonList rows={1} /> : recent ? (
+          <ActivityRow a={recent} onPress={() => recent.session_id
+            ? router.push({ pathname: '/session/[id]', params: { id: recent.session_id } })
+            : router.push({ pathname: '/transaction/[id]', params: { id: recent.reference_id } })} />
+        ) : (
           <Empty icon="leaf-outline" title="Belum ada setoran" text="Setor botol di mesin, tekan Selesai, lalu scan QR struk yang muncul." />
         )}
       </Card>
 
       {/* Mesin terdekat */}
-      {nearest ? (
-        <Card style={{ marginTop: space.lg, flexDirection: 'row', alignItems: 'center', padding: 0, overflow: 'hidden' }}>
-          <Gradient stops={gradients.hero} style={{ width: 76, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', minHeight: 84 }}>
-            <Ionicons name="trash-bin" size={32} color={colors.secondary} />
-          </Gradient>
-          <View style={{ flex: 1, padding: space.md }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Ionicons name="location" size={16} color={colors.primary} />
-              <Text style={[font.body, { fontWeight: '700', marginLeft: 4 }]} numberOfLines={1}>
+      {nearest ? (() => {
+        const st = machineStatus(nearest.m);
+        return (
+          <Card style={{ marginTop: space.lg, flexDirection: 'row', alignItems: 'stretch', padding: 0, overflow: 'hidden' }}
+            onPress={() => router.push({ pathname: '/machine/[id]', params: { id: nearest.m.id } })}>
+            <Gradient stops={gradients.hero} style={{ width: 64, alignItems: 'center', justifyContent: 'center', minHeight: 84 }}>
+              <Ionicons name="location" size={30} color={colors.secondary} />
+            </Gradient>
+            <View style={{ flex: 1, padding: space.md }}>
+              <Text style={[font.body, { fontWeight: '700' }]}>
                 {nearest.why === 'near' ? 'Mesin Terdekat' : nearest.why === 'last' ? 'Mesin Terakhir' : 'Mesin WasteUp'}
               </Text>
+              <Text style={font.tiny} numberOfLines={2}>
+                {nearest.km != null ? `${fmtDistance(nearest.km)} • ` : ''}{nearest.m.location || nearest.m.machine_name}
+              </Text>
+              {/* Baris status + tombol dibungkus agar tidak memotong judul saat huruf besar. */}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginTop: 6 }}>
+                <Text style={[font.tiny, { color: st.color, fontWeight: '700' }]}>{st.label}</Text>
+                <OutlineChip label="Lihat Peta" onPress={() => router.push('/machines')} />
+              </View>
             </View>
-            <Text style={font.tiny} numberOfLines={2}>
-              {nearest.km != null ? `${fmtDistance(nearest.km)} • ` : ''}{nearest.m.location || nearest.m.machine_name}
-            </Text>
-            <Text style={[font.tiny, { color: !nearest.m.is_online ? colors.textFaint : nearest.m.operational_status === 'active' ? colors.secondary : colors.warning, fontWeight: '700' }]}>
-              {!nearest.m.is_online ? 'Offline' : nearest.m.operational_status === 'full' ? 'Penuh' : nearest.m.operational_status === 'active' ? 'Siap dipakai' : 'Perawatan'}
-            </Text>
-          </View>
-          <View style={{ paddingRight: space.md }}>
-            <OutlineChip label="Lihat Map" onPress={() => router.push('/machines')} />
-          </View>
-        </Card>
-      ) : null}
+          </Card>
+        );
+      })() : null}
 
       {/* Edukasi */}
       <Card style={{ flexDirection: 'row', marginTop: space.lg }} onPress={() => router.push('/guide')}>
@@ -276,14 +279,30 @@ export default function Home() {
   );
 }
 
+/** Satu struk = satu baris: "Setoran 4 botol · +158 Poin". Ketuk untuk rincian per botol. */
+function ActivityRow({ a, onPress }: { a: WalletActivity; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Setoran ${a.bottles} botol, plus ${a.points} poin`}
+      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 12 }, pressed && { opacity: 0.7 }]}>
+      <BottleBadge size={46} />
+      <View style={{ flex: 1 }}>
+        <Text style={[font.body, { fontWeight: '700' }]}>Setoran {fmtInt(a.bottles)} botol</Text>
+        <Text style={font.tiny}>{fmtDateTime(a.created_at)}{a.machine_name ? ` · ${a.machine_name}` : ''}</Text>
+      </View>
+      <Text style={{ fontWeight: '800', fontSize: 16, color: colors.secondary }}>+{fmtInt(a.points)} Poin</Text>
+    </Pressable>
+  );
+}
+
+/** Kolom statistik vertikal (ikon, angka, label): tiap kolom dapat lebar penuh sehingga tidak terpotong di huruf besar. */
 function StatCol({ icon, value, label }: { icon: React.ReactNode; value: string | null; label: string }) {
   return (
-    <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
-      <View style={{ width: 30, alignItems: 'center' }}>{icon}</View>
-      <View style={{ marginLeft: 6, flexShrink: 1 }}>
-        {value != null ? <Text style={{ color: colors.text, fontSize: 17, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit>{value}</Text> : <Skeleton width={40} height={18} />}
-        <Text style={[font.tiny, { lineHeight: 15 }]} numberOfLines={2}>{label}</Text>
-      </View>
+    <View style={{ flex: 1, alignItems: 'center', paddingHorizontal: 4 }} accessible accessibilityLabel={value != null ? `${label}: ${value}` : label}>
+      <View style={{ height: 34, justifyContent: 'center' }}>{icon}</View>
+      {value != null ? (
+        <Text style={{ color: colors.text, fontSize: 17, fontWeight: '800', marginTop: 4, textAlign: 'center' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{value}</Text>
+      ) : <Skeleton width={40} height={18} style={{ marginTop: 4 }} />}
+      <Text style={[font.tiny, { lineHeight: 15, textAlign: 'center' }]}>{label}</Text>
     </View>
   );
 }

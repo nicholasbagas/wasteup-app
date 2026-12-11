@@ -6,6 +6,7 @@ import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, View } from
 import { FONT, Text } from '@/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Gradient } from '@/components/Brand';
+import { TruckIcon } from '@/components/TruckIcon';
 import { colors, gradients } from '@/theme';
 
 /** Tombol Scan di tengah: lingkaran emas yang menonjol di atas tab bar, membuka kamera penuh. */
@@ -15,7 +16,8 @@ function ScanTab() {
     let loop: Animated.CompositeAnimation | null = null;
     AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
       if (reduce) return;
-      loop = Animated.loop(Animated.timing(pulse, { toValue: 1, duration: 1800, easing: Easing.out(Easing.quad), useNativeDriver: true }));
+      // Berdenyut beberapa kali saja (±11 detik) lalu diam: hemat baterai dan tidak mengganggu uji otomatis.
+      loop = Animated.loop(Animated.timing(pulse, { toValue: 1, duration: 1800, easing: Easing.out(Easing.quad), useNativeDriver: true }), { iterations: 6 });
       loop.start();
     });
     return () => loop?.stop();
@@ -68,7 +70,7 @@ const st = StyleSheet.create({
 function PickupIcon({ focused }: { focused: boolean }) {
   return (
     <View style={[st.pickPill, focused && st.pickPillOn]}>
-      <Ionicons name={focused ? 'car' : 'car-outline'} size={19} color={colors.white} />
+      <TruckIcon size={20} filled={focused} color={colors.white} />
     </View>
   );
 }

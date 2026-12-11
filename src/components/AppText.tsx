@@ -3,7 +3,7 @@
  * Android tidak bisa menebalkan font kustom dari fontWeight, jadi ketebalan dipetakan ke berkas font yang tepat.
  */
 import React from 'react';
-import { StyleSheet, Text as RNText } from 'react-native';
+import { Platform, StyleSheet, Text as RNText } from 'react-native';
 
 export const FONT = {
   regular: 'PlusJakartaSans_400Regular',
@@ -22,9 +22,19 @@ export function fontFor(weight?: string | number | null) {
   return BY_WEIGHT[String(weight ?? '400')] ?? FONT.regular;
 }
 
+/**
+ * Khusus pratinjau web: `?fs=1.3` meniru ukuran huruf besar Android (font_scale) untuk memeriksa tata letak.
+ * Di Android/iOS tidak berpengaruh; di sana skala huruf sistem dipakai otomatis (allowFontScaling tetap aktif).
+ */
+const WEB_FS = Platform.OS === 'web' && typeof location !== 'undefined'
+  ? Math.min(2, Math.max(1, Number(new URLSearchParams(location.search).get('fs')) || 1)) : 1;
+
 /** React 19: `ref` ikut di props, jadi cukup diteruskan. */
 export function Text(props: React.ComponentProps<typeof RNText>) {
   const flat = StyleSheet.flatten(props.style) ?? {};
-  if (flat.fontFamily) return <RNText {...props} />;
-  return <RNText {...props} style={[props.style, { fontFamily: fontFor(flat.fontWeight as any), fontWeight: 'normal' }]} />;
+  const scaled = WEB_FS !== 1 ? {
+    fontSize: (flat.fontSize ?? 14) * WEB_FS, ...(flat.lineHeight ? { lineHeight: flat.lineHeight * WEB_FS } : null),
+  } : null;
+  if (flat.fontFamily) return <RNText {...props} style={scaled ? [props.style, scaled] : props.style} />;
+  return <RNText {...props} style={[props.style, { fontFamily: fontFor(flat.fontWeight as any), fontWeight: 'normal' }, scaled]} />;
 }

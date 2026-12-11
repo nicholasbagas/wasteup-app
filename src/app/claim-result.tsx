@@ -39,7 +39,7 @@ export default function ClaimResult() {
           note={pending ? undefined : receipt
             ? 'Poin dihitung ulang oleh server dari data botol di QR. QR struk ini tidak bisa dipakai lagi.'
             : 'Poin sudah masuk ke saldomu. QR klaim ini tidak bisa dipakai lagi.'}
-          primary="Lihat Point Wallet"
+          primary="Lihat Dompet Poin"
           onPrimary={() => router.replace('/points')}
           onHome={() => router.replace('/home')}
         >
