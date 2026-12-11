@@ -11,6 +11,12 @@ on:
 permissions:
   contents: write  # untuk menerbitkan APK ke halaman Releases (unduh langsung dari HP)
 
+
+# Build baru membatalkan build lama di ref yang sama, supaya rilis demo-latest selalu dari commit terbaru.
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   apk:
     runs-on: ubuntu-latest

@@ -11,7 +11,7 @@ function mapHtml(machines: Machine[], me: { lat: number; lng: number } | null) {
   return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<style>html,body,#m{height:100%;margin:0}.pin{width:26px;height:26px;border-radius:13px;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}</style></head>
+<style>html,body,#m{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;touch-action:none}.pin{width:26px;height:26px;border-radius:13px;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}</style></head>
 <body><div id="m"></div><script>
 var ms=${data}, me=${JSON.stringify(me)};
 var map=L.map('m',{zoomControl:true});
@@ -31,5 +31,9 @@ if(b.length>1)map.fitBounds(b,{padding:[40,40]});else if(b.length===1)map.setVie
 
 export function MachineMap({ machines, me, onSelect }: { machines: Machine[]; me: { lat: number; lng: number } | null; onSelect: (id: string) => void }) {
   const html = useMemo(() => mapHtml(machines, me), [machines, me]);
-  return <WebView originWhitelist={['*']} source={{ html, baseUrl: 'https://github.com/nicholasbagas/wasteup-app' }} onMessage={(e) => onSelect(e.nativeEvent.data)} />;
+  // nestedScrollEnabled (Android) + tanpa gulir/pantulan WebView sendiri: geseran jari dipakai Leaflet untuk menggeser peta.
+  return (
+    <WebView originWhitelist={['*']} source={{ html, baseUrl: 'https://github.com/nicholasbagas/wasteup-app' }} onMessage={(e) => onSelect(e.nativeEvent.data)}
+      nestedScrollEnabled scrollEnabled={false} bounces={false} overScrollMode="never" />
+  );
 }

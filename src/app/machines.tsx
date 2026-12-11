@@ -14,6 +14,8 @@ import { colors, font, radius, space } from '@/theme';
 export default function Machines() {
   const [list, setList] = useState<Machine[] | null>(null);
   const [me, setMe] = useState<{ lat: number; lng: number } | null>(null);
+  // Selama jari menyentuh peta, halaman tidak ikut menggulir: geseran hanya menggerakkan peta.
+  const [onMap, setOnMap] = useState(false);
   const [locDenied, setLocDenied] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -37,9 +39,10 @@ export default function Machines() {
   }, [list, me]);
 
   return (
-    <Screen>
+    <Screen scrollEnabled={!onMap}>
       <TopBar title="Lokasi mesin" />
-      <View style={{ height: 320, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.border }}>
+      <View style={{ height: 320, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.border }}
+        onTouchStart={() => setOnMap(true)} onTouchEnd={() => setOnMap(false)} onTouchCancel={() => setOnMap(false)}>
         {list ? <MachineMap machines={list} me={me} onSelect={setSelected} /> : null}
       </View>
       <View style={{ flexDirection: 'row', gap: 12, marginTop: space.sm }}>

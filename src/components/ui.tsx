@@ -8,8 +8,10 @@ import { colors, font, radius, shadow, space } from '@/theme';
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
-export function Screen({ children, scroll = true, refreshing, onRefresh, padded = true, bg = colors.bg, edges }: {
-  children: React.ReactNode; scroll?: boolean; refreshing?: boolean; onRefresh?: () => void; padded?: boolean; bg?: string;
+export function Screen({ children, scroll = true, scrollEnabled = true, refreshing, onRefresh, padded = true, bg = colors.bg, edges }: {
+  children: React.ReactNode; scroll?: boolean;
+  /** false = halaman berhenti menggulir sementara (mis. saat jari menggeser peta di dalamnya). */
+  scrollEnabled?: boolean; refreshing?: boolean; onRefresh?: () => void; padded?: boolean; bg?: string;
   edges?: ('top' | 'bottom' | 'left' | 'right')[];
 }) {
   const inner = padded ? { padding: space.lg, paddingBottom: space.xxl * 2 } : undefined;
@@ -17,6 +19,7 @@ export function Screen({ children, scroll = true, refreshing, onRefresh, padded 
     <SafeAreaView style={{ flex: 1, backgroundColor: bg }} edges={edges ?? ['top', 'left', 'right']}>
       {scroll ? (
         <ScrollView
+          scrollEnabled={scrollEnabled}
           contentContainerStyle={inner}
           keyboardShouldPersistTaps="handled"
           refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} colors={[colors.primary]} /> : undefined}
