@@ -138,7 +138,7 @@ export default function RedeemProvider() {
         disabled={!chosen || !enough || soldOut}
         onPress={() => { if (checkTarget()) setConfirm(true); }}
       />
-      <Text style={[font.tiny, { textAlign: 'center', marginTop: space.sm }]}>Penukaran diproses tim WasteUp. Bila gagal, poin dikembalikan penuh.</Text>
+      <Text style={[font.tiny, { textAlign: 'center', marginTop: space.sm }]}>Penukaran diproses tim WasteUp. Konfirmasinya muncul di aplikasi ini (lonceng Beranda), bukan email. Bila gagal, poin dikembalikan penuh.</Text>
 
       <Modal visible={confirm} transparent animationType="slide" onRequestClose={() => { if (!busy) setConfirm(false); }}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' }}>

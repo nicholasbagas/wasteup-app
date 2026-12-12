@@ -6,7 +6,8 @@ import { ActivityIndicator, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { PillButton, ProviderTile, StatusBadge } from '@/components/Brand';
 import { Confetti, CountUp, Floating, GiftBox, GlowPulse, PopIn, Rays, Sparkles } from '@/components/Celebrate';
-import { Card, Loading, Screen, TopBar } from '@/components/ui';
+import { Banner, Card, Loading, Screen, TopBar } from '@/components/ui';
+import { UI_PREVIEW } from '@/lib/config';
 import { fmtDateTime, fmtInt, fmtRp, maskTarget, REDEEM_STATUS } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import type { Redemption } from '@/lib/types';
@@ -87,6 +88,28 @@ export default function RedemptionStatus() {
         )}
       </Card>
 
+      {r.status === 'processing' ? (
+        <Card style={{ marginTop: space.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.sm }}>
+            <Ionicons name="notifications-outline" size={20} color={colors.gold} />
+            <Text style={[font.body, { fontWeight: '700', flex: 1 }]}>Konfirmasinya lewat mana?</Text>
+          </View>
+          <Hint icon="phone-portrait-outline" text="Lewat aplikasi WasteUp ini, bukan email atau SMS. Status di halaman ini berubah sendiri saat tim WasteUp selesai memproses." />
+          <Hint icon="ellipse" dot text="Muncul titik merah di lonceng Beranda. Buka lonceng untuk melihat hasilnya di Notifikasi." />
+          <Hint icon={s.category === 'voucher' ? 'ticket-outline' : 'wallet-outline'} text={
+            s.category === 'ewallet' ? `Saldo ${s.provider} masuk langsung ke akun dengan nomor ${maskTarget(r.target)}. Cek juga riwayat di aplikasi ${s.provider}.`
+              : s.category === 'voucher' ? 'Kode voucher akan tampil di halaman ini dan di Riwayat Penukaran.'
+                : `Hadiah dikirim ke ${s.target_kind === 'phone' ? 'nomor' : 'email'} ${maskTarget(r.target)}.`} />
+          <Hint icon="refresh-outline" text="Kalau penukaran gagal, poin dikembalikan penuh ke Dompet Poin." last />
+        </Card>
+      ) : null}
+
+      {UI_PREVIEW && r.status === 'processing' ? (
+        <View style={{ marginTop: space.md }}>
+          <Banner tone="demo" icon="flask-outline" text="Mode Demo: penukaran ini hanya contoh dan tidak ada saldo sungguhan yang dikirim. Untuk melihat statusnya berubah, buka Profil › Dashboard administrator › Penukaran poin, lalu tandai selesai." />
+        </View>
+      ) : null}
+
       {r.status === 'completed' && r.voucher_code ? (
         <View style={{ marginTop: space.md, borderRadius: radius.lg, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.gold, backgroundColor: colors.goldBg, padding: space.lg, alignItems: 'center' }}>
           <Text style={{ color: colors.goldLight, fontWeight: '700' }}>Kode voucher</Text>
@@ -124,6 +147,17 @@ function Step({ label, sub, done, active, failed, last }: { label: string; sub?:
         <Text style={{ color: done || active || failed ? colors.text : colors.textMuted, fontWeight: active ? '800' : '600', fontSize: 15 }}>{label}</Text>
         {sub ? <Text style={font.tiny}>{sub}</Text> : null}
       </View>
+    </View>
+  );
+}
+
+function Hint({ icon, text, dot, last }: { icon: React.ComponentProps<typeof Ionicons>['name']; text: string; dot?: boolean; last?: boolean }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: space.sm, marginBottom: last ? 0 : space.sm }}>
+      <View style={{ width: 20, alignItems: 'center', paddingTop: 1 }}>
+        <Ionicons name={icon} size={dot ? 10 : 16} color={dot ? colors.danger : colors.textMuted} style={dot ? { marginTop: 4 } : undefined} />
+      </View>
+      <Text style={[font.small, { flex: 1 }]}>{text}</Text>
     </View>
   );
 }
