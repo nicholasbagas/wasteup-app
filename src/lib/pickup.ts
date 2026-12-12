@@ -12,6 +12,8 @@ export const PICKUP_GOLD = '#D4A437';
 export const PICKUP_GREEN = '#3DBA80';
 
 export const MAX_ACTIVE_PICKUPS = 2;
+/** Minimal botol per penjemputan (Nicholas, 12 Des 2026: "minimal botol misal 12-15"). Dihitung petugas saat diambil. */
+export const PICKUP_MIN_BOTTLES = 12;
 export const SLA_TEXT = '1–3 hari kerja';
 
 export const PICKUP_ITEM = 'Botol Plastik PET/HDPE';

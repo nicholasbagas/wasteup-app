@@ -7,7 +7,7 @@ import { Bottle, PillButton } from '@/components/Brand';
 import { PickupArt } from '@/components/PickupArt';
 import { Banner, Card, Screen } from '@/components/ui';
 import {
-  isValidPhone, MAX_ACTIVE_PICKUPS, normalizePhone, PICKUP_GOLD, PICKUP_GREEN, PICKUP_ITEM, SLA_TEXT, TIME_SLOTS,
+  isValidPhone, MAX_ACTIVE_PICKUPS, PICKUP_MIN_BOTTLES, normalizePhone, PICKUP_GOLD, PICKUP_GREEN, PICKUP_ITEM, SLA_TEXT, TIME_SLOTS,
 } from '@/lib/pickup';
 import { supabase } from '@/lib/supabase';
 import type { PickupRequest } from '@/lib/types';
@@ -15,7 +15,7 @@ import { colors, font, radius, space } from '@/theme';
 
 /**
  * Tab "Pickup" — Screen 01 Ajukan Penjemputan (khusus botol plastik PET/HDPE, sesuai ketentuan WasteUp).
- * Tidak ada perkiraan berat/jumlah: pengguna mengajukan saat botolnya sudah penuh, dan berat yang tercatat
+ * Tidak ada perkiraan berat/jumlah: pengguna mengajukan saat sudah ada minimal PICKUP_MIN_BOTTLES botol, dan berat yang tercatat
  * hanya hasil timbang petugas saat diambil.
  * Validasi di sini hanya untuk kenyamanan; server (create_pickup_request) memeriksa ulang semuanya dan menerbitkan ID #WP-….
  */
@@ -54,7 +54,7 @@ export default function PickupTab() {
 
   const submit = async () => {
     const e: typeof errs = {};
-    if (!isFull) e.full = 'Ajukan penjemputan saat botolmu sudah terkumpul penuh.';
+    if (!isFull) e.full = `Ajukan penjemputan saat botolmu sudah minimal ${PICKUP_MIN_BOTTLES} botol.`;
     if (address.trim().length < 10) e.address = 'Tulis alamat lengkap: jalan, nomor, kelurahan, kota.';
     if (!isValidPhone(phone)) e.phone = 'Masukkan nomor HP aktif, contoh 081234567890.';
     setErrs(e);
@@ -68,7 +68,7 @@ export default function PickupTab() {
     setBusy(false);
     if (error) return setErr('Tidak bisa terhubung ke server. Permintaan belum terkirim, coba lagi.');
     if (!data?.ok) return setErr(data?.message ?? 'Permintaan gagal dibuat.');
-    // Permintaan berikutnya harus dicentang ulang (botol baru harus terkumpul penuh lagi).
+    // Permintaan berikutnya harus dicentang ulang (botol baru harus terkumpul lagi).
     setIsFull(false); setNote('');
     // push (bukan replace) agar tab tetap hidup; tombol kembali membawa pengguna ke tab Pickup.
     router.push({ pathname: '/pickup/[id]', params: { id: data.pickup_id, fresh: '1' } });
@@ -124,10 +124,10 @@ export default function PickupTab() {
           accessibilityRole="checkbox" accessibilityState={{ checked: isFull }}
           style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1.5, borderColor: errs.full ? colors.danger : isFull ? PICKUP_GREEN : colors.borderHi, padding: space.md }}>
           <Ionicons name={isFull ? 'checkbox' : 'square-outline'} size={24} color={isFull ? PICKUP_GREEN : colors.textMuted} />
-          <Text style={{ flex: 1, marginLeft: space.md, color: colors.text, fontWeight: '600', fontSize: 15 }}>Botolku sudah terkumpul penuh dan sudah dikosongkan</Text>
+          <Text style={{ flex: 1, marginLeft: space.md, color: colors.text, fontWeight: '600', fontSize: 15 }}>Sudah terkumpul minimal {PICKUP_MIN_BOTTLES} botol, semuanya sudah dikosongkan</Text>
         </Pressable>
         {errs.full ? <Text style={{ color: colors.danger, fontSize: 13, marginTop: 4 }}>{errs.full}</Text> : null}
-        <Text style={[font.tiny, { marginTop: 6 }]}>Tidak perlu menebak berat. Petugas menimbang botolmu saat diambil, dan hanya hasil timbangan itu yang tercatat.</Text>
+        <Text style={[font.tiny, { marginTop: 6 }]}>Minimal {PICKUP_MIN_BOTTLES} botol per penjemputan. Petugas menghitung dan menimbang botolmu saat diambil, dan hanya hasil timbangan itu yang tercatat. Kalau kurang dari {PICKUP_MIN_BOTTLES} botol, penjemputan bisa dibatalkan.</Text>
 
         <Label text="Alamat Penjemputan" />
         {editAddr ? (

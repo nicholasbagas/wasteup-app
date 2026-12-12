@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { Banner, Button, Card, Screen, SectionTitle, TopBar, type IconName } from '@/components/ui';
 import { colors, font, space } from '@/theme';
+import { PICKUP_MIN_BOTTLES } from '@/lib/pickup';
 
 /**
  * Panduan memilah botol: prinsip "Pilah dari sumber" dan saran penyuluhan aturan memilah dari makalah WasteUp.
@@ -123,7 +124,7 @@ export default function Guide() {
       <Quiz />
 
       <View style={{ marginTop: space.lg }}>
-        <Banner tone="info" icon="car" text="Waste Pickup memakai aturan yang sama: hanya botol plastik. Ajukan saat botolmu sudah terkumpul penuh; beratnya ditimbang petugas saat diambil." />
+        <Banner tone="info" icon="car" text={`Waste Pickup memakai aturan yang sama: hanya botol plastik. Ajukan saat sudah terkumpul minimal ${PICKUP_MIN_BOTTLES} botol; petugas menghitung dan menimbangnya saat diambil.`} />
       </View>
       <Button title="Lihat cara kerja mesin" variant="secondary" icon="hardware-chip-outline" style={{ marginTop: space.md }} onPress={() => router.push('/how-it-works')} />
     </Screen>

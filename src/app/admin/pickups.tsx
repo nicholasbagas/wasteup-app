@@ -1,11 +1,11 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { FilterChip } from '@/components/Brand';
 import { Banner, Button, Card, Empty, Field, Screen, TopBar } from '@/components/ui';
 import { fmtDateTime } from '@/lib/format';
-import { fmtKg, PICKUP_STATUS, slotLabel } from '@/lib/pickup';
+import { fmtKg, PICKUP_MIN_BOTTLES, PICKUP_STATUS, slotLabel } from '@/lib/pickup';
 import { supabase } from '@/lib/supabase';
 import type { PickupRequest, PickupStatus } from '@/lib/types';
 import { colors, font, radius, space } from '@/theme';
@@ -89,6 +89,10 @@ export default function AdminPickups() {
                   </View>
                 ) : null}
                 <View style={{ height: space.lg }} />
+                <Pressable onPress={() => setReason(`Botol kurang dari ${PICKUP_MIN_BOTTLES} saat dijemput`)} accessibilityRole="button"
+                  style={{ alignSelf: 'flex-start', borderWidth: 1, borderColor: colors.borderHi, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginBottom: space.sm }}>
+                  <Text style={font.small}>Isi alasan: botol kurang dari {PICKUP_MIN_BOTTLES}</Text>
+                </Pressable>
                 <Field label="Alasan pembatalan (wajib ≥10 karakter)" value={reason} onChangeText={setReason} placeholder="mis. alamat di luar area layanan" />
                 <Button title="Batalkan Penjemputan" icon="close" variant="danger" onPress={() => run('admin_cancel_pickup', { p_id: p.id, p_reason: reason })}
                   disabled={busy || reason.trim().length < 10} />
