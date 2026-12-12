@@ -48,10 +48,10 @@ export default function WalletScreen() {
         <View style={{ padding: space.xl, flexDirection: 'row', alignItems: 'center' }}>
           <View style={{ flex: 1 }}>
             <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600' }}>Saldo Poin</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
-              {wallet ? <Text style={{ color: colors.white, fontSize: 42, fontWeight: '800' }} accessibilityLabel={`${fmtInt(wallet.balance)} poin`}>{fmtInt(wallet.balance)}</Text> : <Skeleton width={110} height={40} />}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 4, columnGap: 12 }}>
+              {wallet ? <Text style={{ color: colors.white, fontSize: 42, fontWeight: '800', flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.15} accessibilityLabel={`${fmtInt(wallet.balance)} poin`}>{fmtInt(wallet.balance)}</Text> : <Skeleton width={110} height={40} />}
               {lastGain ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: 12 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <Ionicons name="arrow-up" size={16} color={colors.secondary} />
                   <Text style={{ color: colors.secondary, fontWeight: '700', fontSize: 16 }}>+{fmtInt(lastGain)}</Text>
                 </View>
@@ -88,8 +88,8 @@ export default function WalletScreen() {
                     </View>
                   )}
                   <View style={{ flex: 1, marginLeft: space.md }}>
-                    <Text style={[font.body, { fontWeight: '600' }]} numberOfLines={1}>{r.transaction_type === 'deposit' ? 'Setoran Botol Plastik' : LEDGER_LABEL[r.transaction_type]}</Text>
-                    <Text style={font.tiny} numberOfLines={1}>{fmtDateTime(r.created_at)}{r.note ? ` · ${r.note}` : ''}</Text>
+                    <Text style={[font.body, { fontWeight: '600' }]} numberOfLines={2}>{r.transaction_type === 'deposit' ? 'Setoran Botol Plastik' : LEDGER_LABEL[r.transaction_type]}</Text>
+                    <Text style={font.tiny} numberOfLines={2}>{fmtDateTime(r.created_at)}{r.note ? ` · ${r.note}` : ''}</Text>
                   </View>
                   <View style={{ alignItems: 'flex-end' }}>
                     <Text style={{ fontWeight: '700', fontSize: 15, color: plus ? colors.secondary : colors.danger }}>

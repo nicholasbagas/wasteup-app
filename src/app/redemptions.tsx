@@ -31,7 +31,7 @@ export default function Redemptions() {
       </ScrollView>
       <Card style={{ paddingVertical: 4 }}>
         {rows === null ? <SkeletonList rows={3} /> : rows.length === 0 ? (
-          <Empty icon="gift-outline" title="Belum ada penukaran" text="Tukar poinmu dengan saldo e-wallet atau voucher belanja di menu Reward." action="Buka Reward" onAction={() => router.push('/reward')} />
+          <Empty icon="gift-outline" title="Belum ada penukaran" text="Tukar poinmu dengan saldo e-wallet, voucher belanja, atau hadiah lain di menu Reward." action="Buka Reward" onAction={() => router.push('/reward')} />
         ) : rows.map((r, i) => <RedemptionRow key={r.id} r={r} last={i === rows.length - 1} />)}
       </Card>
     </Screen>

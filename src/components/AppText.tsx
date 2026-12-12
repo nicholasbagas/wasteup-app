@@ -32,8 +32,10 @@ const WEB_FS = Platform.OS === 'web' && typeof location !== 'undefined'
 /** React 19: `ref` ikut di props, jadi cukup diteruskan. */
 export function Text(props: React.ComponentProps<typeof RNText>) {
   const flat = StyleSheet.flatten(props.style) ?? {};
-  const scaled = WEB_FS !== 1 ? {
-    fontSize: (flat.fontSize ?? 14) * WEB_FS, ...(flat.lineHeight ? { lineHeight: flat.lineHeight * WEB_FS } : null),
+  // Sama seperti Android: maxFontSizeMultiplier membatasi pembesaran huruf untuk teks itu.
+  const fs = props.maxFontSizeMultiplier ? Math.min(WEB_FS, props.maxFontSizeMultiplier) : WEB_FS;
+  const scaled = fs !== 1 ? {
+    fontSize: (flat.fontSize ?? 14) * fs, ...(flat.lineHeight ? { lineHeight: flat.lineHeight * fs } : null),
   } : null;
   if (flat.fontFamily) return <RNText {...props} style={scaled ? [props.style, scaled] : props.style} />;
   return <RNText {...props} style={[props.style, { fontFamily: fontFor(flat.fontWeight as any), fontWeight: 'normal' }, scaled]} />;

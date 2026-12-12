@@ -73,10 +73,10 @@ export default function RewardTab() {
       </Gradient>
 
       <View style={{ marginTop: space.lg }}>
-        <Segmented items={[{ k: 'ewallet', label: 'E-Wallet' }, { k: 'voucher', label: 'Voucher Belanja' }]} value={cat} onChange={setCat} />
+        <Segmented items={[{ k: 'ewallet', label: 'E-Wallet' }, { k: 'voucher', label: 'Voucher' }, { k: 'other', label: 'Lainnya' }]} value={cat} onChange={setCat} />
       </View>
       <Text style={[font.small, { marginTop: space.md }]}>
-        {cat === 'ewallet' ? 'Pilih e-wallet tujuan saldo.' : 'Pilih toko online atau minimarket untuk kode voucher.'}
+        {cat === 'ewallet' ? 'Pilih e-wallet tujuan saldo.' : cat === 'voucher' ? 'Pilih toko online atau minimarket untuk kode voucher.' : 'Pulsa, donasi lingkungan, dan hadiah lain dari mitra.'}
       </Text>
 
       {/* Grid penyedia */}

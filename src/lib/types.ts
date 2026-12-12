@@ -106,7 +106,7 @@ export interface WalletActivity {
   machine_name: string | null;
 }
 
-export type RewardCategory = 'ewallet' | 'voucher';
+export type RewardCategory = 'ewallet' | 'voucher' | 'other';
 export interface Reward {
   id: string;
   category: RewardCategory;

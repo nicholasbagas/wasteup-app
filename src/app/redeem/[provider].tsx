@@ -47,13 +47,17 @@ export default function RedeemProvider() {
   const enough = !!chosen && after >= 0;
   const soldOut = !!chosen && chosen.stock != null && chosen.stock <= 0;
   const isPhone = chosen?.target_kind === 'phone' || items?.[0]?.target_kind === 'phone';
+  const isOther = (chosen?.category ?? items?.[0]?.category) === 'other';
+  // Teks tujuan sesuai kategori: e-wallet / voucher / hadiah lain (pulsa ke nomor HP, bukti donasi ke email).
+  const targetTitle = isPhone ? (isOther ? 'Nomor HP tujuan' : 'Nomor HP e-wallet') : (isOther ? 'Email untuk bukti' : 'Email penerima voucher');
+  const targetLabel = isPhone ? (isOther ? `Nomor HP penerima ${provider}` : `Nomor HP yang terdaftar di ${provider}`) : (isOther ? 'Bukti dikirim ke email ini' : 'Kode voucher dikirim ke email ini');
 
   const checkTarget = () => {
     const t = target.trim();
     if (isPhone) {
       const n = t.replace(/[\s-]/g, '').replace(/^\+62/, '0').replace(/^62/, '0');
-      if (!/^08[0-9]{8,11}$/.test(n)) { setTargetErr('Masukkan nomor HP yang terdaftar di e-wallet, contoh 081234567890.'); return false; }
-    } else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t)) { setTargetErr('Masukkan email yang valid untuk menerima kode voucher.'); return false; }
+      if (!/^08[0-9]{8,11}$/.test(n)) { setTargetErr(isOther ? 'Masukkan nomor HP yang valid, contoh 081234567890.' : 'Masukkan nomor HP yang terdaftar di e-wallet, contoh 081234567890.'); return false; }
+    } else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t)) { setTargetErr(isOther ? 'Masukkan email yang valid.' : 'Masukkan email yang valid untuk menerima kode voucher.'); return false; }
     setTargetErr(null);
     return true;
   };
@@ -106,9 +110,9 @@ export default function RedeemProvider() {
         })}
       </View>
 
-      <SectionTitle title={isPhone ? 'Nomor HP e-wallet' : 'Email penerima voucher'} />
+      <SectionTitle title={targetTitle} />
       <Field
-        label={isPhone ? `Nomor HP yang terdaftar di ${provider}` : 'Kode voucher dikirim ke email ini'}
+        label={targetLabel}
         value={target} onChangeText={(t) => { setTarget(t); if (targetErr) setTargetErr(null); }}
         keyboardType={isPhone ? 'phone-pad' : 'email-address'} autoCapitalize="none" autoComplete={isPhone ? 'tel' : 'email'}
         placeholder={isPhone ? '081234567890' : 'nama@email.com'} error={targetErr}

@@ -12,7 +12,7 @@ const LINKS = [
   { href: '/admin/report', icon: 'stats-chart', label: 'Laporan dampak', desc: 'Partisipasi, setoran per pengguna, kg terpilah, retensi (agregat)' },
   { href: '/admin/machines', icon: 'hardware-chip', label: 'Mesin RVM', desc: 'Daftarkan mesin, status, kapasitas, secret HMAC' },
   { href: '/admin/deposits', icon: 'alert-circle', label: 'Transaksi & yang bermasalah', desc: 'Setoran ditandai, ditolak, semua transaksi' },
-  { href: '/admin/redemptions', icon: 'gift', label: 'Penukaran poin', desc: 'Proses penukaran e-wallet & voucher (selesai / tolak)' },
+  { href: '/admin/redemptions', icon: 'gift', label: 'Penukaran poin', desc: 'Proses penukaran e-wallet, voucher & hadiah lain (selesai / tolak)' },
   { href: '/admin/pickups', icon: 'car', label: 'Penjemputan sampah', desc: 'Tugaskan petugas, verifikasi berat, tandai READY' },
   { href: '/admin/rewards', icon: 'pricetags', label: 'Katalog hadiah', desc: 'Aktifkan hadiah, harga poin, stok' },
   { href: '/admin/users', icon: 'people', label: 'Pengguna & poin', desc: 'Daftar pengguna, penyesuaian poin beralasan' },

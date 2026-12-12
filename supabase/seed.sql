@@ -36,3 +36,14 @@ select * from (values
   ('voucher','Indomaret','Voucher Indomaret Rp25.000',25000,25000,'email','#0061AA',5,'Kode voucher belanja dikirim ke email kamu.')
 ) as v(category, provider, title, nominal_rp, cost_points, target_kind, brand_color, sort_order, description)
 where not exists (select 1 from public.rewards);
+
+-- Hadiah lain (migrasi 20261212000000). Donasi NONAKTIF sampai mitra penerima donasi ditetapkan
+-- dan namanya ditulis di deskripsi; aktifkan lewat Admin > Katalog hadiah.
+insert into public.rewards (category, provider, title, nominal_rp, cost_points, target_kind, brand_color, sort_order, description, active_status)
+select * from (values
+  ('other','Pulsa','Pulsa Rp10.000',10000,10000,'phone','#2F80ED',1,'Pulsa dikirim ke nomor HP yang kamu masukkan (semua operator).',true),
+  ('other','Pulsa','Pulsa Rp25.000',25000,25000,'phone','#2F80ED',1,'Pulsa dikirim ke nomor HP yang kamu masukkan (semua operator).',true),
+  ('other','Donasi Lingkungan','Donasi Lingkungan Rp10.000',10000,10000,'email','#2FB866',2,'Poinmu disalurkan sebagai donasi ke program lingkungan mitra WasteUp. Bukti donasi dikirim ke email kamu.',false),
+  ('other','Donasi Lingkungan','Donasi Lingkungan Rp25.000',25000,25000,'email','#2FB866',2,'Poinmu disalurkan sebagai donasi ke program lingkungan mitra WasteUp. Bukti donasi dikirim ke email kamu.',false)
+) as v(category, provider, title, nominal_rp, cost_points, target_kind, brand_color, sort_order, description, active_status)
+where not exists (select 1 from public.rewards where category = 'other');

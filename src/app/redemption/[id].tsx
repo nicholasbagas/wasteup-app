@@ -69,7 +69,7 @@ export default function RedemptionStatus() {
         <ProviderTile provider={s.provider} color={s.brand_color} size="sm" />
         <View style={{ flex: 1 }}>
           <Text style={[font.body, { fontWeight: '700' }]}>{s.title}</Text>
-          <Text style={font.tiny}>{s.category === 'ewallet' ? 'Saldo e-wallet' : 'Voucher belanja'} · {fmtRp(s.nominal_rp)}</Text>
+          <Text style={font.tiny}>{s.category === 'ewallet' ? 'Saldo e-wallet' : s.category === 'voucher' ? 'Voucher belanja' : 'Hadiah lain'} · {fmtRp(s.nominal_rp)}</Text>
         </View>
       </Card>
 
@@ -78,11 +78,11 @@ export default function RedemptionStatus() {
         <Text style={[font.body, { fontWeight: '700', marginBottom: space.sm }]}>Status transaksi</Text>
         <Step done label="Penukaran diajukan" sub={`${fmtDateTime(r.created_at)} · ${fmtInt(r.points)} poin dipotong`} />
         <Step done={r.status !== 'processing'} active={r.status === 'processing'} label="Diproses tim WasteUp"
-          sub={r.status === 'processing' ? `Sedang menyiapkan ${s.category === 'ewallet' ? 'pengiriman saldo' : 'kode voucher'}` : undefined} />
+          sub={r.status === 'processing' ? `Sedang menyiapkan ${s.category === 'ewallet' ? 'pengiriman saldo' : s.category === 'voucher' ? 'kode voucher' : 'hadiahmu'}` : undefined} />
         {r.status === 'rejected' ? (
           <Step failed label="Ditolak · poin dikembalikan" sub={`${fmtDateTime(r.processed_at)}${r.admin_note ? ` · ${r.admin_note}` : ''}`} last />
         ) : (
-          <Step done={r.status === 'completed'} label={s.category === 'ewallet' ? 'Saldo terkirim' : 'Voucher terkirim'}
+          <Step done={r.status === 'completed'} label={s.category === 'ewallet' ? 'Saldo terkirim' : s.category === 'voucher' ? 'Voucher terkirim' : 'Hadiah terkirim'}
             sub={r.status === 'completed' ? `${fmtDateTime(r.processed_at)}${r.admin_note ? ` · ${r.admin_note}` : ''}` : 'Menunggu'} last />
         )}
       </Card>

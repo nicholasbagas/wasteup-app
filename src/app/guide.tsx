@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import React from 'react';
-import { View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { Banner, Button, Card, Screen, SectionTitle, TopBar, type IconName } from '@/components/ui';
 import { colors, font, space } from '@/theme';
@@ -28,6 +28,59 @@ const REJECT: { icon: IconName; t: string }[] = [
   { icon: 'ban-outline', t: 'Botol di bawah 5 gram' },
   { icon: 'ban-outline', t: 'Sampah selain botol plastik: kertas, kardus, kantong kresek, sisa makanan' },
 ];
+
+/** Kuis singkat (makalah Saran 4: baru 35,4% warga tahu aturan memilah terbaru). Hanya latihan: tidak memberi poin. */
+const QUIZ: { q: string; options: string[]; answer: number; why: string }[] = [
+  { q: 'Botol air mineral yang masih ada sisa airnya…', options: ['Diterima', 'Ditolak'], answer: 1, why: 'Botol yang masih berisi ditolak. Habiskan atau buang isinya dulu.' },
+  { q: 'Kaleng minuman aluminium…', options: ['Diterima', 'Ditolak'], answer: 1, why: 'Mesin WasteUp hanya menerima botol plastik PET dan HDPE. Kaleng dikenali lalu ditolak.' },
+  { q: 'Supaya muat banyak, botol sebaiknya…', options: ['Dipipihkan dulu', 'Dibiarkan utuh'], answer: 1, why: 'Kamera mengenali jenis dan ukuran botol dari bentuknya. Botol gepeng bisa tidak dikenali.' },
+  { q: 'Label pada botol sebaiknya…', options: ['Dilepas', 'Dibiarkan terpasang'], answer: 1, why: 'Botol berlabel lebih mudah dikenali pasti, sehingga poinnya penuh.' },
+  { q: 'Botol susu plastik tebal (HDPE) yang sudah kosong…', options: ['Diterima', 'Ditolak'], answer: 0, why: 'HDPE termasuk plastik yang diterima, asal sudah kosong.' },
+];
+
+function Quiz() {
+  const [picked, setPicked] = useState<(number | null)[]>(QUIZ.map(() => null));
+  const done = picked.every((x) => x !== null);
+  const score = picked.filter((x, i) => x === QUIZ[i].answer).length;
+  return (
+    <Card>
+      {QUIZ.map((item, i) => {
+        const p = picked[i];
+        return (
+          <View key={item.q} style={{ paddingVertical: space.sm, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border }}>
+            <Text style={[font.body, { fontWeight: '700' }]}>{i + 1}. {item.q}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+              {item.options.map((o, k) => {
+                const chosen = p === k;
+                const right = k === item.answer;
+                const bg = p === null ? colors.mint : chosen ? (right ? colors.primary : colors.danger) : right ? colors.primaryDark : colors.mint;
+                return (
+                  <Pressable key={o} disabled={p !== null} onPress={() => setPicked(picked.map((x, j) => (j === i ? k : x)))}
+                    accessibilityRole="button" accessibilityState={{ selected: chosen, disabled: p !== null }}
+                    accessibilityLabel={`${o}${p !== null && right ? ', jawaban benar' : ''}`}
+                    style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, justifyContent: 'center', backgroundColor: bg }}>
+                    <Text style={{ color: p !== null && (chosen || right) ? colors.white : colors.secondary, fontWeight: '700' }}>{o}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            {p !== null ? (
+              <Text style={[font.small, { marginTop: 6, color: p === item.answer ? colors.secondary : colors.danger }]} accessibilityLiveRegion="polite">
+                {p === item.answer ? 'Benar. ' : 'Kurang tepat. '}<Text style={font.small}>{item.why}</Text>
+              </Text>
+            ) : null}
+          </View>
+        );
+      })}
+      {done ? (
+        <View style={{ marginTop: space.sm, alignItems: 'center' }}>
+          <Text style={[font.h3, { color: score === QUIZ.length ? colors.gold : colors.text }]}>Skor {score}/{QUIZ.length}</Text>
+          <Button title="Ulangi kuis" variant="ghost" icon="refresh" onPress={() => setPicked(QUIZ.map(() => null))} />
+        </View>
+      ) : null}
+    </Card>
+  );
+}
 
 function Line({ icon, t, d, tone = colors.secondary }: { icon: IconName; t: string; d?: string; tone?: string }) {
   return (
@@ -65,6 +118,9 @@ export default function Guide() {
         </Text>
         <Text style={[font.tiny, { marginTop: 6 }]}>Sumber: rangkuman pustaka di makalah penelitian WasteUp (OPI 2026).</Text>
       </Card>
+
+      <SectionTitle title="Kuis singkat: sudah paham?" />
+      <Quiz />
 
       <View style={{ marginTop: space.lg }}>
         <Banner tone="info" icon="car" text="Waste Pickup memakai aturan yang sama: hanya botol plastik. Ajukan saat botolmu sudah terkumpul penuh; beratnya ditimbang petugas saat diambil." />

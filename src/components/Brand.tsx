@@ -144,7 +144,7 @@ export function PillButton({ title, subtitle, onPress, tone = 'green', icon, tra
         <>
           {icon ? <Ionicons name={icon} size={height > 56 ? 26 : 20} color={fg} style={{ marginRight: 12 }} /> : null}
           <View style={{ flexShrink: 1 }}>
-            <Text style={{ color: fg, fontWeight: '700', fontSize: height > 56 ? 18 : 16 }} numberOfLines={1}>{title}</Text>
+            <Text style={{ color: fg, fontWeight: '700', fontSize: height > 56 ? 18 : 16, flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3}>{title}</Text>
             {subtitle ? <Text style={{ color: fg, opacity: 0.85, fontSize: 12 }}>{subtitle}</Text> : null}
           </View>
           {trailing && tone !== 'outline' ? <Ionicons name="arrow-forward" size={20} color={fg} style={{ marginLeft: 'auto', paddingLeft: 12 }} /> : null}
@@ -205,11 +205,11 @@ export function Segmented<K extends string>({ items, value, onChange }: { items:
             style={{ flex: 1, borderRadius: radius.pill, overflow: 'hidden', minHeight: 42 }}>
             {on ? (
               <Gradient stops={gradients.gold} borderRadius={radius.pill} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 42 }}>
-                <Text style={{ color: colors.onGold, fontWeight: '700' }}>{it.label}</Text>
+                <Text style={{ color: colors.onGold, fontWeight: '700', textAlign: 'center', paddingHorizontal: 6 }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.3}>{it.label}</Text>
               </Gradient>
             ) : (
               <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 42 }}>
-                <Text style={{ color: colors.textMuted, fontWeight: '600' }}>{it.label}</Text>
+                <Text style={{ color: colors.textMuted, fontWeight: '600', textAlign: 'center', paddingHorizontal: 6 }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.3}>{it.label}</Text>
               </View>
             )}
           </Pressable>

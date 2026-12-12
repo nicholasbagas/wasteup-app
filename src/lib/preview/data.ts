@@ -161,6 +161,19 @@ for (const [cat, list] of [['ewallet', EW], ['voucher', VC]] as const) {
     }
   }
 }
+// Hadiah lain (sama dengan seed.sql). Di pratinjau donasi diaktifkan agar alurnya bisa dicoba; mitranya masih contoh.
+for (const [provider, color, sort, kind, desc] of [
+  ['Pulsa', '#2F80ED', 1, 'phone', 'Pulsa dikirim ke nomor HP yang kamu masukkan (semua operator).'],
+  ['Donasi Lingkungan', '#2FB866', 2, 'email', 'Poinmu disalurkan sebagai donasi ke program lingkungan mitra WasteUp (mitra contoh). Bukti donasi dikirim ke email kamu.'],
+] as const) {
+  for (const n of [10000, 25000]) {
+    rewards.push({
+      id: uid('rwd'), category: 'other', provider, title: `${provider} Rp${n.toLocaleString('id-ID')}`,
+      nominal_rp: n, cost_points: n, target_kind: kind, brand_color: color, image_url: null, stock: null, active_status: true, sort_order: sort,
+      description: desc, created_at: ago(60 * 24 * 10),
+    });
+  }
+}
 export const redemptions: any[] = [];
 
 /** Menambah/mengurangi saldo contoh lewat ledger (sama seperti _ledger_apply di server). */

@@ -127,7 +127,7 @@ export default function Home() {
 
       {/* Sapaan */}
       <View style={{ marginTop: space.xl, marginBottom: space.lg, paddingRight: 80 }}>
-        <Text style={{ color: colors.text, fontSize: 28, fontWeight: '800' }} numberOfLines={1}>Halo, {name}! 👋</Text>
+        <Text style={{ color: colors.text, fontSize: 28, fontWeight: '800' }} numberOfLines={2} maxFontSizeMultiplier={1.3}>Halo, {name}! 👋</Text>
         <Text style={{ color: colors.textMuted, fontSize: 15, lineHeight: 22, marginTop: 4 }}>Terus berkontribusi untuk lingkungan yang lebih bersih!</Text>
       </View>
 
@@ -164,7 +164,7 @@ export default function Home() {
               <OutlineChip label="Lihat Detail" onPress={() => router.push('/points')} />
             </View>
             {wallet ? (
-              <Text style={{ color: colors.white, fontSize: 36, fontWeight: '800', lineHeight: 44 }} numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={`${fmtInt(wallet.balance)} poin`}>
+              <Text style={{ color: colors.white, fontSize: 36, fontWeight: '800', lineHeight: 44 }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2} accessibilityLabel={`${fmtInt(wallet.balance)} poin`}>
                 {fmtInt(wallet.balance)} <Text style={{ fontSize: 20, fontWeight: '700', color: colors.white }}>Poin</Text>
               </Text>
             ) : <Skeleton width={130} height={36} style={{ marginVertical: 4 }} />}
@@ -330,7 +330,7 @@ function StatCol({ icon, value, label }: { icon: React.ReactNode; value: string 
     <View style={{ flex: 1, alignItems: 'center', paddingHorizontal: 4 }} accessible accessibilityLabel={value != null ? `${label}: ${value}` : label}>
       <View style={{ height: 34, justifyContent: 'center' }}>{icon}</View>
       {value != null ? (
-        <Text style={{ color: colors.text, fontSize: 17, fontWeight: '800', marginTop: 4, textAlign: 'center' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{value}</Text>
+        <Text style={{ color: colors.text, fontSize: 17, fontWeight: '800', marginTop: 4, textAlign: 'center' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.2}>{value}</Text>
       ) : <Skeleton width={40} height={18} style={{ marginTop: 4 }} />}
       <Text style={[font.tiny, { lineHeight: 15, textAlign: 'center' }]}>{label}</Text>
     </View>

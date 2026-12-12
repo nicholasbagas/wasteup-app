@@ -48,7 +48,7 @@ export function TopBar({ title, right, onBack }: { title: string; right?: React.
       >
         <Ionicons name="arrow-back" size={22} color={colors.text} />
       </Pressable>
-      <Text style={[font.h3, { flex: 1, textAlign: 'center' }]} numberOfLines={1} accessibilityRole="header">{title}</Text>
+      <Text style={[font.h3, { flex: 1, textAlign: 'center' }]} numberOfLines={2} accessibilityRole="header">{title}</Text>
       <View style={{ minWidth: 40, alignItems: 'flex-end' }}>{right}</View>
     </View>
   );
@@ -138,8 +138,8 @@ export function Stat({ icon, label, value, style }: { icon: IconName; label: str
   return (
     <Card style={[{ flex: 1, padding: space.md }, style]}>
       <View style={s.statIcon}><Ionicons name={icon} size={18} color={colors.secondary} /></View>
-      <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text, marginTop: 8 }} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
-      <Text style={font.tiny} numberOfLines={2}>{label}</Text>
+      <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text, marginTop: 8 }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>{value}</Text>
+      <Text style={font.tiny} numberOfLines={3}>{label}</Text>
     </Card>
   );
 }

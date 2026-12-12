@@ -41,7 +41,7 @@ export default function AdminRewards() {
     }
   };
 
-  const groups: [string, Reward[]][] = [['E-Wallet', list.filter((r) => r.category === 'ewallet')], ['Voucher belanja', list.filter((r) => r.category === 'voucher')]];
+  const groups: [string, Reward[]][] = [['E-Wallet', list.filter((r) => r.category === 'ewallet')], ['Voucher belanja', list.filter((r) => r.category === 'voucher')], ['Hadiah lain', list.filter((r) => r.category === 'other')]];
   return (
     <Screen>
       <TopBar title="Katalog hadiah" />
