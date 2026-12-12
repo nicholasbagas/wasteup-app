@@ -16,9 +16,10 @@ export const MAX_ACTIVE_PICKUPS = 2;
  * Minimal botol per penjemputan, dihitung petugas saat diambil.
  * Hitungan untung-rugi (12 Des 2026, angka asumsi): botol ±18 g × PET bersih ±Rp3.700/kg ≈ Rp67/botol.
  * Satu titik dalam rute yang dikelompokkan per area ≈ 10 menit petugas (UMK Surabaya 2026) + bensin ≈ Rp5.600,
- * impas ±84 botol tanpa poin. Dibulatkan ke 100. Ubah di sini bila harga/biaya berubah.
+ * impas ±84 botol tanpa poin. Nicholas memilih 50 botol: selisih ±Rp2.300 per titik disubsidi (sponsor/HaaS).
+ * Ubah di sini bila harga/biaya berubah.
  */
-export const PICKUP_MIN_BOTTLES = 100;
+export const PICKUP_MIN_BOTTLES = 50;
 export const SLA_TEXT = '1–3 hari kerja';
 
 export const PICKUP_ITEM = 'Botol Plastik PET/HDPE';
