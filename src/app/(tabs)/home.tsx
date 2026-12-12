@@ -12,8 +12,9 @@ import { Banner, Card, Empty, Screen, SectionTitle, Skeleton, SkeletonList } fro
 import { fmtDateTime, fmtDistance, fmtInt, fmtWeight, haversineKm } from '@/lib/format';
 import { machineStatus } from '@/lib/machineStatus';
 import { supabase } from '@/lib/supabase';
-import type { LeaderboardData, Machine, SessionRow, WalletActivity } from '@/lib/types';
+import type { LeaderboardData, Machine, Redemption, SessionRow, WalletActivity } from '@/lib/types';
 import { firstName, useAuth } from '@/store/auth';
+import { usePrefs } from '@/store/prefs';
 import { useWallet } from '@/store/wallet';
 import { colors, font, gradients, radius, space } from '@/theme';
 
@@ -38,16 +39,24 @@ export default function Home() {
   const [nearest, setNearest] = useState<{ m: Machine; km: number | null; why: 'near' | 'last' | 'any' } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [board, setBoard] = useState<LeaderboardData | null>(null);
+  const [processed, setProcessed] = useState<Redemption[]>([]);
+  const notifSeenAt = usePrefs((s) => s.notifSeenAt);
+  const setPrefs = usePrefs((s) => s.set);
+  // Penukaran yang selesai/ditolak sesudah pengguna terakhir membuka Notifikasi = kabar baru.
+  const fresh = processed.filter((r) => r.processed_at && (!notifSeenAt || r.processed_at > notifSeenAt));
   const tip = useMemo(() => TIPS[Math.floor(Date.now() / 86400000) % TIPS.length], []);
 
   const load = useCallback(async () => {
-    const [{ data: act }, { data: s }, { data: ms }, { data: lb }] = await Promise.all([
+    const [{ data: act }, { data: s }, { data: ms }, { data: lb }, { data: rd }] = await Promise.all([
       // Satu sumber "transaksi": view wallet_activity (setoran digabung per struk). Lihat migrasi 20261211020000.
       supabase.from('wallet_activity').select('*').order('created_at', { ascending: false }).order('last_seq', { ascending: false }).limit(10),
       supabase.from('sessions').select('*, machines(machine_name)').order('started_at', { ascending: false }).limit(1),
       supabase.from('machine_map').select('*'),
       supabase.rpc('leaderboard', { p_period: 'month' }),
+      supabase.from('redemptions').select('*').order('created_at', { ascending: false }).limit(10),
     ]);
+    setProcessed(((rd as Redemption[]) ?? []).filter((r) => r.status !== 'processing' && r.processed_at)
+      .sort((a, b) => (a.processed_at! < b.processed_at! ? 1 : -1)));
     const acts = (act as WalletActivity[]) ?? [];
     setRecent(acts.find((a) => a.kind === 'deposit') ?? null);
     setBoard((lb as LeaderboardData) ?? null);
@@ -99,9 +108,10 @@ export default function Home() {
           <Text style={{ color: colors.text, fontSize: 22, fontWeight: '800', lineHeight: 26 }}>WasteUp</Text>
           <Text style={{ color: colors.text, fontSize: 12 }}>Your Waste, Your <Text style={{ color: colors.gold, fontSize: 12, fontWeight: '700' }}>Value.</Text></Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Notifikasi" onPress={() => router.push('/notifications')} hitSlop={10}
+        <Pressable accessibilityRole="button" accessibilityLabel={fresh.length ? `Notifikasi, ${fresh.length} baru` : 'Notifikasi'} onPress={() => router.push('/notifications')} hitSlop={10}
           style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="notifications-outline" size={24} color={colors.text} />
+          {fresh.length ? <View style={{ position: 'absolute', top: 9, right: 10, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger, borderWidth: 2, borderColor: colors.bg }} /> : null}
         </Pressable>
         <View style={{ width: 1, height: 28, backgroundColor: colors.border, marginHorizontal: space.sm }} />
         <Pressable accessibilityRole="button" accessibilityLabel="Profil" onPress={() => router.push('/profile')}>
@@ -167,6 +177,26 @@ export default function Home() {
           </View>
         </View>
       </Gradient>
+
+      {/* Kabar penukaran (prinsip "hadiah cepat": pengguna langsung tahu saat hadiahnya terkirim) */}
+      {fresh[0] ? (() => {
+        const r = fresh[0];
+        const ok = r.status === 'completed';
+        return (
+          <Card onPress={() => { setPrefs({ notifSeenAt: new Date().toISOString() }); router.push({ pathname: '/redemption/[id]', params: { id: r.id } }); }}
+            accessibilityLabel={ok ? `${r.reward_snapshot.title} sudah dikirim` : `Penukaran ${r.reward_snapshot.title} ditolak, poin dikembalikan`}
+            style={{ marginTop: space.lg, flexDirection: 'row', alignItems: 'center', borderColor: ok ? colors.primary : colors.danger }}>
+            <Ionicons name={ok ? 'checkmark-circle' : 'arrow-undo-circle'} size={30} color={ok ? colors.secondary : colors.danger} />
+            <View style={{ flex: 1, marginLeft: space.md }}>
+              <Text style={[font.body, { fontWeight: '800' }]}>{ok ? `${r.reward_snapshot.title} sudah dikirim` : 'Penukaran ditolak'}</Text>
+              <Text style={font.tiny}>{ok
+                ? `${r.reward_snapshot.target_kind === 'email' ? 'Cek email' : 'Cek aplikasi ' + r.reward_snapshot.provider}-mu · ${fmtDateTime(r.processed_at!)}`
+                : `${fmtInt(r.points)} poin sudah dikembalikan ke saldomu · ${fmtDateTime(r.processed_at!)}`}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+          </Card>
+        );
+      })() : null}
 
       {/* Aksi utama */}
       <PillButton title="Scan QR untuk Setor" icon="scan-outline" onPress={() => router.push('/scanner')}

@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Text } from '@/components/AppText';
+import { GuideLink } from '@/components/GuideLink';
 import { Banner, Card, Empty, Loading, Pill, Row, Screen, SectionTitle, TopBar } from '@/components/ui';
 import { bottleLabel, fmtDateTime, fmtDec, fmtInt, fmtVolume, fmtWeight, LEDGER_LABEL, STATUS_LABEL } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
@@ -60,6 +61,7 @@ export default function TransactionDetail() {
         <Text style={font.small}>{bottleLabel({ ...d, product_name: d.products?.product_name })}</Text>
       </Card>
       {!d.accepted ? <Banner tone="danger" icon="close-circle" text={`Ditolak: ${d.rejection_reason ?? 'tidak memenuhi kriteria'}. Botol ditolak tidak mendapat poin.`} /> : null}
+      {!d.accepted ? <GuideLink /> : null}
       {d.status === 'pending' ? <Banner tone="warning" icon="hourglass" text="Botol diterima mesin dari sesi tanpa akun; poin menunggu klaim." /> : null}
       <SectionTitle title="Bukti transaksi" />
       <Card>

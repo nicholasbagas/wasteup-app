@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useMemo } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/AppText';
+import { GuideLink } from '@/components/GuideLink';
 import { SuccessHero } from '@/components/SuccessHero';
 import { Banner, Screen } from '@/components/ui';
 import { fmtDateTime, fmtInt } from '@/lib/format';
@@ -60,6 +61,7 @@ export default function ClaimResult() {
                   <Text style={{ color: b.accepted ? colors.gold : colors.textMuted, fontWeight: '800', fontSize: 15 }}>{b.accepted ? `+${b.points}` : '0'}</Text>
                 </View>
               ))}
+              {items.some((b) => !b.accepted) ? <GuideLink /> : null}
             </View>
           ) : null}
         </SuccessHero>
@@ -70,3 +72,4 @@ export default function ClaimResult() {
     </Screen>
   );
 }
+

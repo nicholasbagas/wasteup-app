@@ -10,11 +10,23 @@ import { useAuth } from '@/store/auth';
 import { usePrefs } from '@/store/prefs';
 import { colors, font, radius, space } from '@/theme';
 
-const PAGES = [
-  { icon: 'leaf' as const, title: 'Ubah sampah menjadi nilai', text: 'Setiap botol plastik PET dan HDPE yang kamu setorkan ke mesin WasteUp tercatat dan bernilai poin.' },
-  { icon: 'qr-code' as const, title: 'Setor botol, lalu scan QR struk', text: 'Masukkan botol satu per satu dalam posisi rebah, tekan Selesai, lalu pindai QR struk yang muncul di layar mesin.' },
-  { icon: 'wallet' as const, title: 'Kumpulkan poin melalui WasteUp', text: 'Mesin memeriksa botol, server menghitung poin, dan saldo di Wallet bertambah setelah struk terverifikasi.' },
-  { icon: 'trophy' as const, title: 'Tukar poin & lihat dampakmu', text: 'Tukar poin ke e-wallet atau voucher, lalu pantau riwayat, dampak, dan peringkatmu di komunitas.' },
+type Page = { icon: React.ComponentProps<typeof Ionicons>['name']; title: string; text: string; checks?: { ok: boolean; t: string }[] };
+
+const PAGES: Page[] = [
+  { icon: 'leaf', title: 'Ubah sampah menjadi nilai', text: 'Setiap botol plastik PET dan HDPE yang kamu setorkan ke mesin WasteUp tercatat dan bernilai poin.' },
+  // Prinsip "Pilah dari sumber" (makalah, Saran 4): aturan memilah dikenalkan sejak awal, bukan setelah botol ditolak.
+  {
+    icon: 'funnel', title: 'Pilah dulu dari rumah', text: 'Mesin hanya menerima botol plastik yang sudah dipilah. Ingat 4 hal ini:',
+    checks: [
+      { ok: true, t: 'Botol plastik PET atau HDPE' },
+      { ok: true, t: 'Kosong, utuh (jangan dipipihkan), label tetap terpasang' },
+      { ok: false, t: 'Kaleng dan benda logam' },
+      { ok: false, t: 'Botol yang masih berisi' },
+    ],
+  },
+  { icon: 'qr-code', title: 'Setor botol, lalu scan QR struk', text: 'Masukkan botol satu per satu dalam posisi rebah, tekan Selesai, lalu pindai QR struk yang muncul di layar mesin.' },
+  { icon: 'wallet', title: 'Kumpulkan poin melalui WasteUp', text: 'Mesin memeriksa botol, server menghitung poin, dan saldo Dompet Poin bertambah setelah struk terverifikasi.' },
+  { icon: 'trophy', title: 'Tukar poin & lihat dampakmu', text: 'Tukar poin ke e-wallet atau voucher, lalu pantau riwayat, dampak, dan peringkatmu di komunitas.' },
 ];
 
 export default function Onboarding() {
@@ -53,15 +65,28 @@ export default function Onboarding() {
         onMomentumScrollEnd={(e) => setI(Math.round(e.nativeEvent.contentOffset.x / width))}
         renderItem={({ item, index }) => (
           <View style={{ width, paddingHorizontal: space.xl, alignItems: 'center' }}>
-            <View style={{ height: Math.min(300, winH * 0.38), justifyContent: 'center' }}>
+            <View style={{ height: Math.min(item.checks ? 150 : 300, winH * (item.checks ? 0.2 : 0.38)), justifyContent: 'center' }}>
               {index === 0 ? <BinIllustration width={260} /> : (
-                <View style={{ width: 180, height: 180, borderRadius: 90, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center' }}>
-                  <Ionicons name={item.icon} size={88} color={colors.secondary} />
+                <View style={{ width: item.checks ? 120 : 180, height: item.checks ? 120 : 180, borderRadius: 90, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name={item.icon} size={item.checks ? 60 : 88} color={colors.secondary} />
                 </View>
               )}
             </View>
             <Text style={[font.h1, { textAlign: 'center', marginTop: space.lg }]}>{item.title}</Text>
             <Text style={[font.body, { textAlign: 'center', color: colors.textMuted, marginTop: space.md, lineHeight: 22 }]}>{item.text}</Text>
+            {item.checks ? (
+              <View style={{ alignSelf: 'stretch', marginTop: space.md }}>
+                {item.checks.map((c: { ok: boolean; t: string }) => (
+                  <View key={c.t} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 5 }}>
+                    <Ionicons name={c.ok ? 'checkmark-circle' : 'close-circle'} size={22} color={c.ok ? colors.secondary : colors.danger} />
+                    <Text style={[font.body, { marginLeft: 10, flex: 1 }]}>{c.t}</Text>
+                  </View>
+                ))}
+                <Pressable onPress={() => router.push('/guide')} accessibilityRole="link" hitSlop={8} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'center' }}>
+                  <Text style={{ color: colors.secondary, fontWeight: '700' }}>Baca panduan lengkap ›</Text>
+                </Pressable>
+              </View>
+            ) : null}
           </View>
         )}
       />
