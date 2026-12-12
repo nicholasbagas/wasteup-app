@@ -34,7 +34,7 @@ export function DepositRow({ d, onPress, compact, showId }: { d: DepositLike; on
         <Text style={[font.body, { fontWeight: '700' }]} numberOfLines={1}>{d.title ?? (d.accepted ? 'Setoran Botol Plastik' : 'Botol ditolak')}</Text>
         <Text style={font.tiny} numberOfLines={1}>
           {d.accepted
-            ? `${bottleLabel(d)} · ${fmtWeight(d.weight_g)}${d.barcode_read === false ? ' · tanpa barcode' : ''}`
+            ? `${bottleLabel(d)} · ${fmtWeight(d.weight_g)}${d.barcode_read === false ? ' · tak dikenali kamera' : ''}`
             : d.rejection_reason ?? 'Tidak memenuhi syarat'}
         </Text>
         {showId ? <Text style={[font.tiny, { color: colors.textFaint }]} numberOfLines={1}>#WU{d.id.replace(/-/g, '').slice(0, 8).toUpperCase()}</Text> : null}

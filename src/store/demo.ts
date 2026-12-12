@@ -25,12 +25,12 @@ const P330: ProductInfo = { material: 'PET', volume_ml: 330, empty_weight_g: 14,
 const P1500: ProductInfo = { material: 'PET', volume_ml: 1500, empty_weight_g: 35, product_name: 'Botol contoh 1,5 L' };
 
 export const DEMO_SCENARIOS: DemoScenario[] = [
-  { key: 'b600', title: 'Botol 600 ml + barcode', subtitle: '16,4 g · PET', input: { weight_g: 16.4, volume_ml: 600, barcode_read: true, material: 'PET', metal_detected: false, device_accepted: true, product: P600 } },
-  { key: 'b330', title: 'Botol 330 ml + barcode', subtitle: '14 g · PET', input: { weight_g: 14, volume_ml: 330, barcode_read: true, material: 'PET', metal_detected: false, device_accepted: true, product: P330 } },
-  { key: 'b1500', title: 'Botol 1.500 ml + barcode', subtitle: '35 g · PET', input: { weight_g: 35, volume_ml: 1500, barcode_read: true, material: 'PET', metal_detected: false, device_accepted: true, product: P1500 } },
-  { key: 'nobc', title: 'Botol tanpa barcode', subtitle: '600 ml dari sensor ToF · faktor 0,5', input: { weight_g: 16.4, volume_ml: 600, barcode_read: false, material: 'PET', metal_detected: false, device_accepted: true, product: null } },
+  { key: 'b600', title: 'Botol 600 ml, dikenali kamera', subtitle: '16,4 g · PET', input: { weight_g: 16.4, volume_ml: 600, barcode_read: true, material: 'PET', metal_detected: false, device_accepted: true, product: P600 } },
+  { key: 'b330', title: 'Botol 330 ml, dikenali kamera', subtitle: '14 g · PET', input: { weight_g: 14, volume_ml: 330, barcode_read: true, material: 'PET', metal_detected: false, device_accepted: true, product: P330 } },
+  { key: 'b1500', title: 'Botol 1.500 ml, dikenali kamera', subtitle: '35 g · PET', input: { weight_g: 35, volume_ml: 1500, barcode_read: true, material: 'PET', metal_detected: false, device_accepted: true, product: P1500 } },
+  { key: 'nobc', title: 'Botol tak dikenali kamera', subtitle: '600 ml dari ukuran · faktor 0,5', input: { weight_g: 16.4, volume_ml: 600, barcode_read: false, material: 'PET', metal_detected: false, device_accepted: true, product: null } },
   { key: 'filled', title: 'Botol masih berisi', subtitle: 'berat 612 g', input: { weight_g: 612, volume_ml: 600, barcode_read: true, material: 'PET', metal_detected: false, device_accepted: false, device_rejection_code: 'NOT_EMPTY', product: P600 } },
-  { key: 'metal', title: 'Kaleng / logam', subtitle: 'sensor induktif aktif', input: { weight_g: 15, volume_ml: 330, barcode_read: true, material: 'OTHER', metal_detected: true, device_accepted: false, device_rejection_code: 'METAL', product: null } },
+  { key: 'metal', title: 'Kaleng / logam', subtitle: 'bukan botol plastik', input: { weight_g: 15, volume_ml: 330, barcode_read: true, material: 'OTHER', metal_detected: true, device_accepted: false, device_rejection_code: 'METAL', product: null } },
   { key: 'full', title: 'Tong penuh', subtitle: 'kapasitas ≥ 95 %', binFull: true, input: { weight_g: 16.4, volume_ml: 600, barcode_read: true, material: 'PET', metal_detected: false, device_accepted: false, device_rejection_code: 'BIN_FULL', product: P600 } },
 ];
 
