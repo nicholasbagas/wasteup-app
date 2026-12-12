@@ -90,21 +90,89 @@ summary{cursor:pointer;font-weight:700;font-size:15px;min-height:32px}
 .out{font-size:13px;background:var(--deep);border-radius:10px;padding:10px;margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--hi);border:1px solid var(--line2);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
+.intro{max-width:1400px;margin:0 auto;padding:24px max(4vw,16px) 0}
+.intro .lead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+.kick{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:6px}
+.intro h1{max-width:22ch}
+.intro .lead p{margin:0;color:var(--muted);max-width:62ch}
+.intro .lead .acts{display:flex;gap:8px;flex-wrap:wrap}
+.flow{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;counter-reset:f}
+@media(max-width:1100px){.flow{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.flow{grid-template-columns:minmax(0,1fr)}}
+.flow li{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;counter-increment:f}
+.flow li::before{content:counter(f);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--hi);border:1px solid var(--line2);font-weight:800;font-size:14px;margin-bottom:8px}
+.flow li.here{border-color:var(--gold);background:linear-gradient(180deg,#2a2410,var(--card) 70%)}
+.flow li.here::before{background:var(--gold);color:#2a1c02;border-color:transparent}
+.flow b{display:block;font-size:15px;line-height:1.25}
+.flow span{display:block;font-size:13px;color:var(--muted);margin-top:4px}
+.flow .tag{display:inline-block;margin-top:8px;font-size:11px;font-weight:800;letter-spacing:.06em;color:#2a1c02;background:var(--gold);border-radius:999px;padding:2px 8px}
+.flow .who{display:inline-block;margin-top:8px;font-size:11px;font-weight:700;color:var(--faint);border:1px solid var(--line2);border-radius:999px;padding:1px 8px}
+.safe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+@media(max-width:900px){.safe{grid-template-columns:minmax(0,1fr)}}
+.safe div{background:var(--deep);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px;color:var(--muted)}
+.safe b{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}
+.hint{font-size:13px;color:var(--muted);margin:2px 0 6px}
+.anat{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.anat h2{margin:0 0 4px;font-size:18px}
+.anat .raw{font-family:ui-monospace,monospace;font-size:14px;background:var(--deep);border-radius:12px;padding:12px;margin:12px 0;overflow-wrap:anywhere;line-height:1.9}
+.anat .raw span{border-radius:5px;padding:2px 3px}
+.anat .raw i{font-style:normal;color:var(--faint)}
+.parts{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.parts li{display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;align-items:start;background:var(--deep);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--muted)}
+.parts li::before{content:"";width:14px;height:14px;border-radius:4px;background:var(--c);margin-top:3px}
+.parts b{color:var(--ink);font-size:14px}
+.parts code{font-family:ui-monospace,monospace;color:var(--ink);overflow-wrap:anywhere}
+.calc{margin-top:12px;font-size:14px;color:var(--muted)}
+.calc table{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}
+.calc th,.calc td{text-align:left;padding:6px 8px;border-top:1px solid var(--line)}
+.calc th{color:var(--faint);font-weight:600}
+.calc td:last-child,.calc th:last-child{text-align:right}
+.calc .f{display:block;font-family:ui-monospace,monospace;color:var(--ink);background:var(--deep);border-radius:10px;padding:8px 10px;margin-top:6px;overflow-wrap:anywhere}
 .only-standalone{display:none}
 .standalone .only-standalone{display:inline-flex}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-@media print{body{background:#fff}.top,.panel,.sum .act,.tk footer button,.toast{display:none!important}.wrap{display:block;padding:0}.grid{grid-template-columns:repeat(3,1fr)}.tk{box-shadow:none;border:1px solid #999;break-inside:avoid}.tk::after{display:none}}
+@media print{body{background:#fff}.top,.intro,.anat,.panel,.sum .act,.tk footer button,.toast{display:none!important}.wrap{display:block;padding:0}.grid{grid-template-columns:repeat(3,1fr)}.tk{box-shadow:none;border:1px solid #999;break-inside:avoid}.tk::after{display:none}}
 </style>
 </head>
 <body>
 <div class="top">
   <div class="logo"><i></i>WasteUp · QR per Botol</div>
-  <p>Membuat QR struk seperti yang ditampilkan mesin, satu QR untuk setiap botol. Poin di struk hanya perkiraan; poin final selalu dihitung server.</p>
+  <p>Simulasi layar mesin untuk demo aplikasi. Poin yang tampil di sini hanya perkiraan; poin final selalu dihitung server.</p>
 </div>
+<section class="intro" id="intro" aria-labelledby="introH">
+  <div class="lead">
+    <div>
+      <span class="kick">Untuk juri · cara kerja</span>
+      <h1 id="introH">Halaman ini meniru layar mesin WasteUp</h1>
+      <p>Di mesin sungguhan, setelah botol dikenali kamera dan ditimbang, layar mesin menampilkan <b>QR struk</b>. Pengguna memindainya dengan aplikasi WasteUp, lalu server menghitung poinnya. Mesin belum dibuat dan belum diuji, jadi halaman ini dipakai untuk mencoba alur itu dengan APK tanpa mesin fisik.</p>
+    </div>
+    <div class="acts">
+      <button class="btn gold" type="button" id="quick">Coba contoh cepat</button>
+      <button class="btn" type="button" id="introHide" aria-expanded="true" aria-controls="introBody">Sembunyikan penjelasan</button>
+    </div>
+  </div>
+  <div id="introBody">
+    <ol class="flow">
+      <li><b>Botol masuk</b><span>Pengguna memasukkan botol plastik kosong ke lubang mesin.</span><em class="who">Mesin</em></li>
+      <li><b>Dikenali &amp; ditimbang</b><span>Kamera ESP32-CAM mengenali botol, load cell menimbang beratnya.</span><em class="who">Mesin</em></li>
+      <li class="here"><b>QR struk tampil</b><span>Mesin menyusun daftar botol jadi teks, menandatanganinya, lalu menampilkan QR.</span><em class="tag">DITIRU HALAMAN INI</em></li>
+      <li><b>Pengguna scan</b><span>Pengguna membuka tab Scan di APK WasteUp dan mengarahkan kamera HP ke QR.</span><em class="who">APK</em></li>
+      <li><b>Server memeriksa</b><span>Server mencocokkan tanda tangan, memastikan ID struk belum pernah dipakai, lalu menghitung poin.</span><em class="who">Server</em></li>
+      <li><b>Poin masuk</b><span>Poin tercatat di Dompet Poin dan bisa ditukar ke e-wallet, voucher, atau hadiah lain.</span><em class="who">APK</em></li>
+    </ol>
+    <div class="safe">
+      <div><b>Poin tidak ada di dalam QR</b>QR hanya berisi ukuran, berat, dan bahan botol. Server menghitung poin sendiri, jadi angka poin tidak bisa diubah dari QR.</div>
+      <div><b>QR palsu ditolak</b>Setiap QR diberi tanda tangan digital (HMAC) dengan kunci rahasia milik mesin. Kalau isi QR diubah satu huruf pun, tanda tangannya tidak cocok.</div>
+      <div><b>Satu QR, satu klaim</b>Setiap struk punya ID acak 10 karakter. Setelah diklaim sekali, QR yang sama ditolak walau di-scan ulang oleh akun lain.</div>
+    </div>
+  </div>
+</section>
 <main class="wrap">
   <form class="panel" id="f" autocomplete="off">
-    <h1>Buat QR struk</h1>
+    <h2 style="font-size:20px;margin-top:0">Buat QR struk sendiri</h2>
+    <p class="hint">Atau tekan <b>Coba contoh cepat</b> di atas untuk langsung melihat hasilnya.</p>
     <h2>1. Mesin</h2>
+    <p class="hint">Setiap mesin punya kode unik. Kode ini ikut tercetak di QR, jadi poin tercatat dari mesin mana.</p>
     <label for="mc">Kode mesin</label>
     <select id="mc">
       <option value="WST-SBY-0001">WST-SBY-0001 · Mesin Contoh A (Kampus)</option>
@@ -116,6 +184,7 @@ summary{cursor:pointer;font-weight:700;font-size:15px;min-height:32px}
     <div id="mcx" hidden><label for="mcc">Kode mesin (format WST-ABC-1234)</label><input id="mcc" placeholder="WST-SBY-0005" maxlength="12"></div>
 
     <h2>2. Tanda tangan QR</h2>
+    <p class="hint">Tanda tangan membuktikan QR benar-benar dibuat mesin WasteUp. Untuk mencoba dengan APK demo, pakai Mode Demo.</p>
     <div class="seg" role="group" aria-label="Mode tanda tangan">
       <button type="button" id="sgDemo" aria-pressed="true">Mode Demo</button>
       <button type="button" id="sgReal" aria-pressed="false">Secret mesin</button>
@@ -128,15 +197,16 @@ summary{cursor:pointer;font-weight:700;font-size:15px;min-height:32px}
     </div>
 
     <h2>3. Botol</h2>
+    <p class="hint">Ini meniru hasil bacaan sensor mesin. Pilih contoh, atau isi ukuran dan berat sendiri.</p>
     <div class="presets" id="presets"></div>
-    <p class="note">Berat contoh hanya perkiraan. Ubah sesuai hasil timbangan bila perlu.</p>
+    <p class="note">Berat contoh adalah angka contoh. Di mesin, angka ini berasal dari load cell.</p>
     <div class="row">
       <div><label for="ml">Volume (ml)</label><input id="ml" type="number" inputmode="numeric" min="50" max="5000" value="600"></div>
       <div><label for="g">Berat (gram)</label><input id="g" type="number" inputmode="decimal" min="0.1" step="0.1" value="18"></div>
     </div>
     <div class="row">
       <div><label for="mat">Bahan</label><select id="mat"><option>PET</option><option>HDPE</option></select></div>
-      <div><label for="bc">Barcode</label><select id="bc"><option value="1">Terbaca</option><option value="0">Tidak (ToF)</option></select></div>
+      <div><label for="bc">Pengenalan kamera</label><select id="bc"><option value="1">Dikenali</option><option value="0">Tidak dikenali (poin ×0,5)</option></select></div>
     </div>
     <div class="row" style="margin-top:10px">
       <div><label for="n" style="margin-top:0">Jumlah</label><input id="n" type="number" inputmode="numeric" min="1" max="100" value="1"></div>
@@ -146,6 +216,7 @@ summary{cursor:pointer;font-weight:700;font-size:15px;min-height:32px}
     <ul class="list" id="list"></ul>
 
     <h2>4. Susunan QR</h2>
+    <p class="hint">Mesin sungguhan menggabungkan semua botol satu setoran ke satu QR. "1 QR per botol" memudahkan demo satu per satu.</p>
     <div class="seg" role="group" aria-label="Susunan QR">
       <button type="button" id="mPer" aria-pressed="true">1 QR per botol</button>
       <button type="button" id="mAll" aria-pressed="false">Gabung (maks 20)</button>
@@ -173,6 +244,7 @@ summary{cursor:pointer;font-weight:700;font-size:15px;min-height:32px}
       </div>
     </div>
     <div class="grid" id="grid"></div>
+    <div class="anat" id="anat" hidden></div>
     <div class="empty" id="empty">Tambahkan botol di panel kiri, lalu tekan <b>Buat QR</b>. Setiap QR punya ID struk acak dan hanya bisa diklaim sekali.</div>
   </section>
 </main>

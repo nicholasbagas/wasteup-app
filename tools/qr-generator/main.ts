@@ -15,7 +15,7 @@ interface Ticket { no: number; machine: string; rid: string; items: ReceiptItem[
 const PRESETS: Omit<Bottle, 'qty'>[] = [
   { label: 'Air mineral 330 ml', ml: 330, g: 12, material: 'PET', barcode: true },
   { label: 'Air mineral 600 ml', ml: 600, g: 18, material: 'PET', barcode: true },
-  { label: 'Teh 500 ml, barcode rusak', ml: 500, g: 20, material: 'PET', barcode: false },
+  { label: 'Teh 500 ml, tak dikenali kamera', ml: 500, g: 20, material: 'PET', barcode: false },
   { label: 'Air mineral 1.500 ml', ml: 1500, g: 32, material: 'PET', barcode: true },
   { label: 'Botol HDPE 1.000 ml', ml: 1000, g: 38, material: 'HDPE', barcode: true },
   { label: 'Masih berisi (uji tolak)', ml: 600, g: 400, material: 'PET', barcode: true },
@@ -33,6 +33,7 @@ let tickets: Ticket[] = [];
 let signMode: 'demo' | 'real' = 'demo';
 let groupMode: 'per' | 'all' = 'per';
 let cur = 0;
+let anatIdx = 0;
 
 // ---------- util ----------
 function randomId(): string {
@@ -103,7 +104,7 @@ function renderList() {
   $('list').innerHTML = bottles.map((b, i) => {
     const e = estimate(toItem(b));
     const pts = e.accepted ? `±${e.points} poin` : `ditolak: ${esc(e.rejection_reason ?? '')}`;
-    return `<li><div>${esc(b.label)}<small>${fmt(b.ml)} ml · ${fmt(b.g)} g · ${b.material} · ${b.barcode ? 'barcode' : 'tanpa barcode'} · ${pts}</small></div>
+    return `<li><div>${esc(b.label)}<small>${fmt(b.ml)} ml · ${fmt(b.g)} g · ${b.material} · ${b.barcode ? 'dikenali' : 'tak dikenali'} · ${pts}</small></div>
       <div class="qty"><button type="button" data-dec="${i}" aria-label="Kurangi">−</button><b>${b.qty}</b><button type="button" data-inc="${i}" aria-label="Tambah">+</button></div>
       <button type="button" class="x" data-del="${i}" aria-label="Hapus">×</button></li>`;
   }).join('');
@@ -164,6 +165,7 @@ async function generate() {
     err.innerHTML = '<p class="err">QR gagal dibuat. Periksa kembali data botol dan secret.</p>'; return;
   }
   tickets = out;
+  anatIdx = 0;
   renderTickets();
   if (matchMedia('(max-width: 900px)').matches) $('sum').scrollIntoView({ behavior: 'smooth' });
 }
@@ -172,7 +174,7 @@ async function generate() {
 function itemRows(items: ReceiptItem[]) {
   return items.map((it) => {
     const e = estimate(it);
-    const name = `${fmt(it.volume_ml)} ml ${it.material} · ${fmt(it.weight_g)} g${it.barcode_read ? '' : ' · ToF'}`;
+    const name = `${fmt(it.volume_ml)} ml ${it.material} · ${fmt(it.weight_g)} g${it.barcode_read ? '' : ' · tak dikenali'}`;
     return e.accepted
       ? `<li><span>${name}</span><span>±${e.points} poin</span></li>`
       : `<li class="rej"><span>${name}</span><span>${esc(e.rejection_reason ?? 'Ditolak')}</span></li>`;
@@ -181,6 +183,7 @@ function itemRows(items: ReceiptItem[]) {
 const ticketPoints = (t: Ticket) => t.items.reduce((s, it) => s + estimate(it).points, 0);
 function renderTickets() {
   const has = tickets.length > 0;
+  renderAnat();
   $('empty').hidden = has; $('sum').hidden = !has;
   $('sumQr').textContent = fmt(tickets.length);
   $('sumB').textContent = fmt(tickets.reduce((s, t) => s + t.items.length, 0));
@@ -191,8 +194,79 @@ function renderTickets() {
       <div class="qr">${qrSvg(t.raw)}</div>
       <span class="stamp">SUDAH DI-SCAN</span>
       <ul class="it">${itemRows(t.items)}</ul>
-      <footer><span>ID ${esc(t.rid)}${signMode === 'demo' && t.raw.endsWith(ZERO_SIG) ? ' · demo' : ''}</span><button type="button" data-copy="${i}">Salin teks</button></footer>
+      <footer><span>ID ${esc(t.rid)}${signMode === 'demo' && t.raw.endsWith(ZERO_SIG) ? ' · demo' : ''}</span><span style="display:flex;gap:4px"><button type="button" data-anat="${i}">Bedah isi</button><button type="button" data-copy="${i}">Salin</button></span></footer>
     </article>`).join('');
+}
+
+
+// ---------- bedah isi QR (untuk juri) ----------
+const FLAG: Record<string, string> = {
+  A: 'PET, dikenali kamera', B: 'PET, tidak dikenali', C: 'HDPE, dikenali kamera', D: 'HDPE, tidak dikenali',
+};
+const COLORS = { ver: '#7D978A', kind: '#5B8DEF', mc: '#2FB866', rid: '#C084FC', items: '#E8B43A', sig: '#FF7A6B' };
+function renderAnat() {
+  const box = $('anat');
+  if (!tickets.length) { box.hidden = true; return; }
+  anatIdx = Math.max(0, Math.min(tickets.length - 1, anatIdx));
+  const t = tickets[anatIdx];
+  const parts = t.raw.split('.');
+  const [ver, kind, mc, rid] = parts;
+  const sig = parts[parts.length - 1];
+  const itemsRaw = parts.slice(4, -1).join('.');
+  const seg = (txt: string, c: string) => `<span style="background:${c}33;color:${c};box-shadow:inset 0 -2px 0 ${c}">${esc(txt)}</span>`;
+  const dot = '<i>.</i>';
+  const raw = [seg(ver, COLORS.ver), seg(kind, COLORS.kind), seg(mc, COLORS.mc), seg(rid, COLORS.rid), seg(itemsRaw, COLORS.items), seg(sig, COLORS.sig)].join(dot);
+  const isDemo = sig === ZERO_SIG;
+  const li = (c: string, title: string, val: string, desc: string) => `<li style="--c:${c}"><div><b>${title}</b> · <code>${esc(val)}</code><br>${desc}</div></li>`;
+  const rows = t.items.map((it, i) => {
+    const code = itemsRaw.split('_')[i] ?? '';
+    const [mlC, gC, f] = code.split('-');
+    const e = estimate(it);
+    const w = e.weight_used_g ?? it.weight_g;
+    const base = (w * 1 + (it.volume_ml / 100) * 2) * e.barcode_factor;
+    const capNote = e.accepted && w < it.weight_g ? ` (berat dihitung maks. ${fmt(w)} g sesuai kelas ukuran)` : '';
+    const formula = e.accepted
+      ? `(${fmt(w)} g + ${fmt(it.volume_ml)} ml ÷ 100 × 2) × ${String(e.barcode_factor).replace('.', ',')} = ${fmt(Math.round(base * 10) / 10)} → <b>${e.points} poin</b>${capNote}`
+      : `<span style="color:var(--red)">Ditolak: ${esc(e.rejection_reason ?? '')} → 0 poin</span>`;
+    return `<tr><td><code>${esc(code)}</code></td><td>${esc(mlC ?? '')} → ${fmt(it.volume_ml)} ml<br>${esc(gC ?? '')} → ${Math.round(it.weight_g * 10)} ÷ 10 = ${fmt(it.weight_g)} g<br>${esc(f ?? '')} → ${FLAG[f ?? ''] ?? '?'}</td><td>${formula}</td></tr>`;
+  }).join('');
+  box.hidden = false;
+  box.innerHTML = `
+    <span class="kick">Bedah isi QR</span>
+    <h2>Apa isi QR No. ${t.no}?</h2>
+    <p class="hint">Kamera HP membaca QR menjadi teks di bawah ini. Setiap warna adalah satu bagian. ${tickets.length > 1 ? 'Tekan <b>Bedah isi</b> di struk lain untuk melihat isinya.' : ''}</p>
+    <div class="raw" aria-label="Teks QR">${raw}</div>
+    <ul class="parts">
+      ${li(COLORS.ver, 'Versi format', ver, 'WU1 = format QR WasteUp versi 1. QR lain yang bukan WasteUp langsung ditolak aplikasi.')}
+      ${li(COLORS.kind, 'Jenis QR', kind, 'R = struk setoran (receipt) dari layar mesin.')}
+      ${li(COLORS.mc, 'Kode mesin', mc, 'Menunjukkan mesin mana yang menerima botol. Server memakai kode ini untuk mengambil kunci rahasia mesin.')}
+      ${li(COLORS.rid, 'ID struk acak', rid, '10 karakter acak. Server hanya menerima satu klaim untuk setiap pasangan mesin + ID ini.')}
+      ${li(COLORS.items, 'Daftar botol', itemsRaw.length > 28 ? itemsRaw.slice(0, 26) + '…' : itemsRaw, 'Setiap botol ditulis <code>volume-berat-kode</code> dalam angka basis 36 (0–9 lalu a–z) supaya QR tetap kecil. Berat ditulis dalam satuan 0,1 gram. Lihat tabel di bawah. Tidak ada angka poin di sini.')}
+      ${li(COLORS.sig, 'Tanda tangan', sig.slice(0, 12) + '…', isDemo
+        ? 'Di halaman ini masih nol (Mode Demo), hanya diterima APK demo. Mesin sungguhan mengisinya dengan HMAC-SHA256 dari kunci rahasia mesin.'
+        : 'HMAC-SHA256 dari kode mesin, ID, dan daftar botol dengan kunci rahasia mesin. Isi QR diubah sedikit saja, tanda tangan jadi tidak cocok.')}
+    </ul>
+    <div class="calc">
+      <b style="color:var(--ink)">Cara server menghitung poin</b>
+      <span class="f">poin = (berat gram × 1 + volume ml ÷ 100 × 2) × faktor pengenalan</span>
+      Faktor pengenalan 1 bila botol dikenali kamera, 0,5 bila tidak. Hasil dibulatkan, 1–120 poin per botol. Botol yang ditolak (misalnya masih berisi) mendapat 0 poin.
+      <table><thead><tr><th>Kode botol</th><th>Arti</th><th>Hitungan</th></tr></thead><tbody>${rows}</tbody></table>
+    </div>`;
+}
+function quickSample() {
+  $<HTMLSelectElement>('mc').value = 'WST-SBY-0001';
+  $('mcx').hidden = true;
+  signMode = 'demo'; renderSign();
+  bottles = [
+    { ...PRESETS[1], qty: 1 },
+    { ...PRESETS[3], qty: 1 },
+    { ...PRESETS[2], qty: 1 },
+    { ...PRESETS[5], qty: 1 },
+  ];
+  groupMode = 'all';
+  renderList();
+  anatIdx = 0;
+  void generate().then(() => { if (tickets.length) $('sum').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); });
 }
 
 // ---------- scan dialog ----------
@@ -223,7 +297,7 @@ async function check() {
   let tot = 0;
   p.items.forEach((it, i) => {
     const e = estimate(it); tot += e.points;
-    lines.push(`  ${i + 1}. ${it.volume_ml} ml ${it.material} ${it.weight_g} g ${it.barcode_read ? 'barcode' : 'ToF'} → ${e.accepted ? '±' + e.points + ' poin' : 'ditolak: ' + e.rejection_reason}`);
+    lines.push(`  ${i + 1}. ${it.volume_ml} ml ${it.material} ${it.weight_g} g ${it.barcode_read ? 'dikenali' : 'tak dikenali'} → ${e.accepted ? '±' + e.points + ' poin' : 'ditolak: ' + e.rejection_reason}`);
   });
   lines.push(`Total perkiraan: ±${tot} poin`);
   if (p.sig === ZERO_SIG) lines.push('Tanda tangan nol: hanya untuk Mode Demo.');
@@ -256,6 +330,12 @@ async function check() {
     renderList();
   });
   $('add').addEventListener('click', addCustom);
+  $('quick').addEventListener('click', quickSample);
+  $('introHide').addEventListener('click', () => {
+    const body = $('introBody'); body.hidden = !body.hidden;
+    $('introHide').setAttribute('aria-expanded', String(!body.hidden));
+    $('introHide').textContent = body.hidden ? 'Tampilkan penjelasan' : 'Sembunyikan penjelasan';
+  });
   $('mc').addEventListener('change', () => { $('mcx').hidden = $<HTMLSelectElement>('mc').value !== 'custom'; save(); });
   $('mcc').addEventListener('input', save);
   $('sgDemo').addEventListener('click', () => { signMode = 'demo'; renderSign(); });
@@ -269,6 +349,8 @@ async function check() {
   $('grid').addEventListener('click', (e) => {
     const c = (e.target as HTMLElement).closest<HTMLElement>('[data-copy]');
     if (c) { e.stopPropagation(); void copy(tickets[Number(c.dataset.copy)].raw); return; }
+    const a = (e.target as HTMLElement).closest<HTMLElement>('[data-anat]');
+    if (a) { e.stopPropagation(); anatIdx = Number(a.dataset.anat); renderAnat(); $('anat').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     const o = (e.target as HTMLElement).closest<HTMLElement>('[data-open]');
     if (o) showScan(Number(o.dataset.open));
   });
