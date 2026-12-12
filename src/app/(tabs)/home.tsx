@@ -21,8 +21,8 @@ import { colors, font, gradients, radius, space } from '@/theme';
 /** Satu tips per hari (bergilir). */
 const TIPS = [
   { icon: 'water-outline' as const, title: 'Kosongkan botol dulu', text: 'Botol yang masih berisi ditolak mesin. Habiskan atau buang isinya sebelum disetor.' },
-  { icon: 'barcode-outline' as const, title: 'Barcode menghadap ke atas', text: 'Masukkan botol rebah, bagian bawah dulu. Barcode terbaca = poin penuh, tidak terbaca = setengah.' },
-  { icon: 'ban-outline' as const, title: 'Khusus botol plastik', text: 'Smart Lid menerima botol PET dan HDPE. Kaleng dan benda logam ditolak sensor induktif.' },
+  { icon: 'pricetag-outline' as const, title: 'Biarkan labelnya terpasang', text: 'Botol utuh berlabel lebih mudah dikenali kamera mesin. Dikenali pasti = poin penuh, hanya ukuran = setengah.' },
+  { icon: 'ban-outline' as const, title: 'Khusus botol plastik', text: 'Mesin WasteUp menerima botol PET dan HDPE. Kaleng dan benda logam dikenali kamera lalu ditolak.' },
   { icon: 'repeat-outline' as const, title: 'Kenapa PET bisa didaur ulang?', text: 'PET dan HDPE bisa dilelehkan dan dibentuk ulang menjadi serat, botol, atau wadah baru.' },
 ];
 

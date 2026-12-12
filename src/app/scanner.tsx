@@ -33,7 +33,7 @@ type Phase =
   | { k: 'connected'; sessionId: string; machineName: string; machineCode: string; location: string; resumed: boolean };
 
 const ERR: Record<string, { title: string; cause: string; action: string; icon: React.ComponentProps<typeof Ionicons>['name'] }> = {
-  INVALID_QR: { icon: 'help-circle', title: 'QR tidak dikenali', cause: 'Kode ini bukan QR mesin WasteUp.', action: 'Arahkan kamera ke QR yang tampil di layar Smart Lid WasteUp.' },
+  INVALID_QR: { icon: 'help-circle', title: 'QR tidak dikenali', cause: 'Kode ini bukan QR mesin WasteUp.', action: 'Arahkan kamera ke QR yang tampil di layar mesin WasteUp.' },
   WRONG_QR_TYPE: { icon: 'swap-horizontal', title: 'Jenis QR tidak sesuai', cause: 'QR ini bukan untuk langkah yang sedang kamu lakukan.', action: 'Pindai QR yang muncul di layar mesin setelah kamu menekan tombol Selesai.' },
   QR_EXPIRED: { icon: 'time', title: 'QR sudah kedaluwarsa', cause: 'QR di layar mesin berganti setiap 30 detik.', action: 'Pindai QR terbaru yang tampil di layar mesin.' },
   QR_USED: { icon: 'lock-closed', title: 'QR sudah dipakai', cause: 'Setiap QR hanya berlaku sekali supaya tidak bisa disalahgunakan.', action: 'Tunggu QR berikutnya muncul di mesin (paling lama 30 detik), lalu pindai lagi.' },

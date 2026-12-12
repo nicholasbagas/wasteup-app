@@ -75,6 +75,17 @@ export default function About() {
         ))}
       </Card>
 
+      <SectionTitle title="Rancangan mesin" />
+      <Card>
+        <Text style={[font.body, { lineHeight: 21 }]}>
+          Sesuai makalah (Bab IV C), mesin WasteUp mengenali sampah dengan kamera <Text style={{ fontWeight: '700' }}>ESP32-CAM</Text>, pengolah gambar <Text style={{ fontWeight: '700' }}>OpenCV</Text>, dan model AI <Text style={{ fontWeight: '700' }}>MobileNet SSD</Text>, lalu menimbangnya dengan <Text style={{ fontWeight: '700' }}>sensor berat</Text>. Hasilnya dicatat lewat QR struk ke akunmu.
+        </Text>
+        <Text style={[font.body, { fontWeight: '700', marginTop: space.md }]}>Kenapa baru botol plastik?</Text>
+        <Text style={[font.small, { marginTop: 2, lineHeight: 19 }]}>
+          Makalah membahas sampah anorganik. Tahap awal dibatasi pada botol plastik PET dan HDPE karena bentuknya seragam sehingga lebih mudah dikenali kamera dan ditimbang, serta sudah punya jalur daur ulang yang jelas. Jenis anorganik lain menyusul setelah uji coba.
+        </Text>
+      </Card>
+
       <SectionTitle title="Tim" />
       <Card>
         {TEAM.map((n) => (

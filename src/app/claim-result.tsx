@@ -55,7 +55,7 @@ export default function ClaimResult() {
                       {b.material ?? 'Botol'} {b.volume_ml ? `${fmtInt(b.volume_ml)} ml` : ''} · {String(b.weight_g ?? '-').replace('.', ',')} g
                     </Text>
                     <Text style={{ color: colors.textMuted, fontSize: 12 }}>
-                      {b.accepted ? (b.barcode_read ? 'Barcode terbaca' : 'Ukuran dari sensor (tanpa barcode, faktor 0,5)') : b.rejection_reason ?? 'Ditolak'}
+                      {b.accepted ? (b.barcode_read ? 'Produk dikenali' : 'Hanya ukuran yang terbaca (faktor 0,5)') : b.rejection_reason ?? 'Ditolak'}
                     </Text>
                   </View>
                   <Text style={{ color: b.accepted ? colors.gold : colors.textMuted, fontWeight: '800', fontSize: 15 }}>{b.accepted ? `+${b.points}` : '0'}</Text>

@@ -8,7 +8,7 @@ import { colors, font, space } from '@/theme';
 
 /**
  * Panduan memilah botol: prinsip "Pilah dari sumber" dan saran penyuluhan aturan memilah dari makalah WasteUp.
- * Isinya mengikuti aturan mesin Smart Lid v2 dan Waste Pickup yang sudah berlaku di aplikasi.
+ * Isinya mengikuti rancangan mesin di makalah (kamera AI + sensor berat) dan aturan Waste Pickup.
  */
 const ACCEPT: { icon: IconName; t: string; d: string }[] = [
   { icon: 'water-outline', t: 'Botol plastik PET', d: 'Botol air mineral, teh, dan minuman ringan.' },
@@ -17,13 +17,13 @@ const ACCEPT: { icon: IconName; t: string; d: string }[] = [
 
 const PREP: { icon: IconName; t: string; d: string }[] = [
   { icon: 'beaker-outline', t: 'Kosongkan isinya', d: 'Botol yang masih berisi ditolak mesin.' },
-  { icon: 'resize-outline', t: 'Biarkan bentuknya utuh', d: 'Jangan dipipihkan. Sensor mesin mengukur ukuran botol, dan botol yang gepeng bisa terbaca lebih kecil.' },
-  { icon: 'barcode-outline', t: 'Jangan lepas label & barcode', d: 'Barcode terbaca = poin penuh. Tidak terbaca = setengah poin.' },
-  { icon: 'arrow-forward-circle-outline', t: 'Masukkan rebah, bagian bawah dulu', d: 'Satu per satu lewat lubang depan, barcode menghadap ke atas.' },
+  { icon: 'resize-outline', t: 'Biarkan bentuknya utuh', d: 'Jangan dipipihkan. Kamera mesin mengenali jenis dan ukuran botol dari bentuknya; botol gepeng bisa tidak dikenali.' },
+  { icon: 'pricetag-outline', t: 'Jangan lepas labelnya', d: 'Produk yang dikenali pasti = poin penuh. Kalau hanya ukurannya yang terbaca = setengah poin.' },
+  { icon: 'arrow-forward-circle-outline', t: 'Masukkan satu per satu', d: 'Lewat lubang depan, tunggu sampai mesin selesai memeriksa sebelum memasukkan botol berikutnya.' },
 ];
 
 const REJECT: { icon: IconName; t: string }[] = [
-  { icon: 'ban-outline', t: 'Kaleng dan benda logam (ditolak sensor logam)' },
+  { icon: 'ban-outline', t: 'Kaleng dan benda logam (dikenali kamera lalu ditolak)' },
   { icon: 'ban-outline', t: 'Botol yang masih berisi' },
   { icon: 'ban-outline', t: 'Botol di bawah 5 gram' },
   { icon: 'ban-outline', t: 'Sampah selain botol plastik: kertas, kardus, kantong kresek, sisa makanan' },

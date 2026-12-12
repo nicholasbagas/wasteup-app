@@ -5,8 +5,8 @@ import { Button, Card, Screen, TopBar } from '@/components/ui';
 import { font, space } from '@/theme';
 
 const FAQ = [
-  ['Botol apa saja yang diterima?', 'Hanya botol plastik PET dan HDPE yang kosong. Kaleng dan benda logam ditolak sensor induktif. Berat di bawah 5 gram juga ditolak.'],
-  ['Bagaimana poin dihitung?', 'Poin = (berat gram × 1 + volume ml ÷ 100 × 2) × faktor barcode × pengali kampanye. Barcode terbaca = 1, tidak terbaca = 0,5. Dibulatkan, minimal 1 dan maksimal 120 per botol. Perhitungan final selalu dilakukan server.'],
+  ['Botol apa saja yang diterima?', 'Hanya botol plastik PET dan HDPE yang kosong. Kaleng, benda logam, dan sampah selain botol dikenali kamera mesin lalu ditolak. Berat di bawah 5 gram juga ditolak.'],
+  ['Bagaimana poin dihitung?', 'Poin = (berat gram × 1 + volume ml ÷ 100 × 2) × faktor pengenalan × pengali kampanye. Produk dikenali pasti oleh kamera = 1, hanya ukurannya yang terbaca = 0,5. Dibulatkan, minimal 1 dan maksimal 120 per botol. Perhitungan final selalu dilakukan server.'],
   ['Bagaimana cara setor?', 'Tekan Mulai di mesin, masukkan botol, lalu tekan Selesai. Layar mesin menampilkan QR struk berisi botolmu. Pindai QR itu dengan tombol Scan di aplikasi. Kamu tidak perlu menghubungkan HP ke mesin.'],
   ['Kenapa QR struk selalu berbeda?', 'Setiap struk punya ID acak dan tanda tangan khusus dari mesin itu. Server hanya menerima QR yang tanda tangannya cocok, dan setiap ID hanya bisa diklaim sekali, jadi QR tidak bisa dipalsukan atau dipakai dua kali.'],
   ['QR struk ditolak "sudah diklaim"?', 'QR itu sudah dipindai sebelumnya (oleh kamu atau orang lain). Pindai segera setelah muncul. Bila poinnya tidak ada di akunmu, hubungi bantuan dengan ID struk yang tampil di layar mesin.'],

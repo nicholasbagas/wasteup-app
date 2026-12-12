@@ -13,20 +13,20 @@ const VIEWS: { k: BinView; label: string }[] = [
 ];
 
 const STAGES = [
-  { n: 1, title: 'SIAGA', text: 'Layar mesin menampilkan "Tekan Mulai lalu masukkan botol". Mesin tidak perlu terhubung ke aplikasimu.', hl: [1, 11], icon: 'tv' as const },
-  { n: 2, title: 'BOTOL MASUK', text: 'Tekan tombol Mulai, lalu masukkan botol lewat lubang depan Ø110 mm dalam posisi rebah, bagian bawah lebih dulu, barcode menghadap ke atas.', hl: [2, 3, 11], icon: 'enter' as const },
-  { n: 3, title: 'IDENTIFIKASI & PENGUKURAN', text: 'Load cell menimbang botol, 2 sensor jarak (ToF) mengukur diameternya, scanner GM65 membaca barcode produk, dan sensor induktif memeriksa ada logam atau tidak.', hl: [4, 5, 6, 7], icon: 'scan' as const },
-  { n: 4, title: 'KEPUTUSAN', text: 'Memenuhi kriteria → DITERIMA. Logam, bahan tidak diterima, masih berisi, atau berat < 5 g → DITOLAK dan botol bisa diambil kembali.', hl: [6, 7], icon: 'git-branch' as const },
-  { n: 5, title: 'PEMBUANGAN', text: 'Saat diterima, servo memiringkan talang sekitar 35° sehingga botol jatuh ke dalam badan tong.', hl: [8], icon: 'arrow-down-circle' as const, tilt: true },
-  { n: 6, title: 'QR STRUK', text: 'Tekan Selesai (atau maksimal 20 botol). Layar menampilkan daftar botol dan QR struk dengan ID acak yang ditandatangani mesin. QR tampil 2 menit.', hl: [1, 10, 11], icon: 'qr-code' as const },
-  { n: 7, title: 'SCAN & POIN', text: 'Pindai QR struk dengan aplikasi. Server memeriksa tanda tangan mesin, menghitung poin dari data botol, lalu saldomu bertambah. Satu QR hanya bisa diklaim sekali.', hl: [10], icon: 'wallet' as const },
+  { n: 1, title: 'SIAGA', text: 'Layar mesin menampilkan "Tekan Mulai lalu masukkan botol". Mesin tidak perlu terhubung ke aplikasimu.', hl: [1, 9], icon: 'tv' as const },
+  { n: 2, title: 'BOTOL MASUK', text: 'Tekan tombol Mulai, lalu masukkan botol satu per satu lewat lubang depan Ø110 mm.', hl: [2, 3, 9], icon: 'enter' as const },
+  { n: 3, title: 'IDENTIFIKASI & PENIMBANGAN', text: 'Kamera ESP32-CAM memotret botol. Gambarnya diolah OpenCV, lalu model AI MobileNet SSD mengenali jenis dan ukuran botol. Sensor berat (load cell) menimbangnya.', hl: [4, 5], icon: 'scan' as const },
+  { n: 4, title: 'KEPUTUSAN', text: 'Dikenali sebagai botol plastik PET/HDPE yang kosong → DITERIMA. Kaleng/logam, bukan botol, masih berisi, atau berat < 5 g → DITOLAK dan botol bisa diambil kembali.', hl: [4, 5], icon: 'git-branch' as const },
+  { n: 5, title: 'PEMBUANGAN', text: 'Saat diterima, servo memiringkan talang sehingga botol jatuh ke dalam badan tong.', hl: [6], icon: 'arrow-down-circle' as const, tilt: true },
+  { n: 6, title: 'QR STRUK', text: 'Tekan Selesai (atau maksimal 20 botol). Layar menampilkan daftar botol dan QR struk dengan ID acak yang ditandatangani mesin. QR tampil 2 menit.', hl: [1, 8, 9], icon: 'qr-code' as const },
+  { n: 7, title: 'SCAN & POIN', text: 'Pindai QR struk dengan aplikasi. Server memeriksa tanda tangan mesin, menghitung poin dari data botol, lalu saldomu bertambah. Satu QR hanya bisa diklaim sekali.', hl: [8], icon: 'wallet' as const },
 ];
 
 /** Alur WasteUp 6 langkah, sama dengan Gambar 2 di makalah penelitian (Registrasi → Umpan balik). */
 const FLOW: { t: string; d: string; icon: React.ComponentProps<typeof Ionicons>['name']; href?: '/profile-edit' | '/scanner' | '/points' | '/reward' | '/leaderboard'; local?: boolean }[] = [
   { t: 'Registrasi', d: 'Buat akun. Setiap setoran dan poin tercatat atas namamu.', icon: 'person-add', href: '/profile-edit' },
   { t: 'Setor', d: 'Masukkan botol yang sudah dipilah ke mesin, lalu pindai QR struk. Banyak botol? Pakai Waste Pickup.', icon: 'scan', href: '/scanner' },
-  { t: 'Identifikasi', d: 'Sensor mesin menimbang botol, mengukur ukurannya, membaca barcode, dan menolak logam.', icon: 'hardware-chip', local: true },
+  { t: 'Identifikasi', d: 'Kamera AI (ESP32-CAM, OpenCV, MobileNet SSD) mengenali botol, sensor berat menimbangnya.', icon: 'camera', local: true },
   { t: 'Poin', d: 'Server memeriksa tanda tangan struk, mencatat setoran, dan menghitung poin.', icon: 'star', href: '/points' },
   { t: 'Penukaran', d: 'Tukar poin ke saldo e-wallet atau voucher. Diproses tim WasteUp setelah kamu konfirmasi.', icon: 'gift', href: '/reward' },
   { t: 'Umpan balik', d: 'Lihat riwayat, dampak, dan papan peringkat.', icon: 'trophy', href: '/leaderboard' },
@@ -34,7 +34,7 @@ const FLOW: { t: string; d: string; icon: React.ComponentProps<typeof Ionicons>[
 
 const QUICK = [
   { t: 'Tekan Mulai & masukkan botol', d: 'Lewat lubang depan Ø110 mm, posisi rebah, satu per satu. Tidak perlu scan dulu.' },
-  { t: 'Mesin memeriksa', d: 'Sensor menolak logam, load cell menimbang, barcode dan sensor jarak mengukur ukuran.' },
+  { t: 'Mesin memeriksa', d: 'Kamera AI mengenali jenis dan ukuran botol, sensor berat menimbangnya. Kaleng dan bukan botol ditolak.' },
   { t: 'Tekan Selesai', d: 'Layar mesin menampilkan daftar botol dan QR struk dengan ID acak.' },
   { t: 'Scan QR struk', d: 'Pakai tombol Scan di aplikasi. QR hanya bisa diklaim sekali.' },
   { t: 'Poin masuk ke akunmu', d: 'Server memeriksa QR, menghitung poin dari data botol, saldo bertambah.' },
@@ -88,9 +88,9 @@ export default function HowItWorks() {
       </View>
 
       <Text style={[font.body, { lineHeight: 22 }]}>
-        <Text style={{ fontWeight: '800' }}>WasteUp Smart Lid v2</Text> adalah tutup pintar yang dipasang pada badan tong 42 liter. Badan tong tidak diubah; tutup ini memeriksa, menimbang, dan mencatat setiap botol plastik lalu mengirim datanya ke server untuk dihitung menjadi poin.
+        <Text style={{ fontWeight: '800' }}>Tutup pintar WasteUp</Text> dipasang pada badan tong 42 liter. Badan tong tidak diubah; tutup ini mengenali botol dengan kamera AI, menimbangnya, lalu mengirim datanya ke server untuk dihitung menjadi poin.
       </Text>
-      <Banner tone="info" icon="bulb" text="QR struk di layar mesin berisi botol yang kamu setor dan dipindai dengan aplikasi. Barcode pada botol dibaca scanner di dalam mesin. Keduanya berbeda." />
+      <Banner tone="warning" icon="flask" text="Rancangan ini mengikuti makalah WasteUp (OPI 2026, Bab IV C) dan belum diuji di lapangan. Kamera di dalam mesin hanya untuk mengenali botol; QR struk di layar mesin dipindai dengan aplikasimu." />
 
       <SectionTitle title="Setor botol dalam 5 langkah" />
       <Card style={{ paddingVertical: space.sm }}>
@@ -175,7 +175,7 @@ export default function HowItWorks() {
       <Card>
         {[
           ['hardware-chip', 'Tekan Mulai di mesin', 'Tidak perlu scan dulu'],
-          ['scan', 'Pemeriksaan botol', 'Berat · diameter · barcode · logam'],
+          ['camera', 'Pemeriksaan botol', 'Kamera AI mengenali botol · sensor berat menimbang'],
           ['git-branch', 'DITERIMA / DITOLAK', 'Yang ditolak dikembalikan'],
           ['qr-code', 'QR struk di layar', 'Daftar botol + ID acak + tanda tangan mesin'],
           ['phone-portrait', 'Scan dengan APK WasteUp', 'Sekali pakai'],
@@ -197,9 +197,9 @@ export default function HowItWorks() {
 
       <SectionTitle title="Perhitungan poin" />
       <Card>
-        <Text style={[font.body, { fontWeight: '700' }]}>Poin = (berat g × 1 + volume ml ÷ 100 × 2) × faktor barcode × pengali kampanye</Text>
-        <Text style={[font.small, { marginTop: 6 }]}>Barcode terbaca: faktor 1 · tidak terbaca (ukuran dari ToF): 0,5 · dibulatkan · 1–120 per botol · berat dibatasi berat kosong produk × 1,2 · ditolak = 0. Dihitung di server, bukan di HP.</Text>
-        {[['Botol 330 ml, 14 g, barcode', '21'], ['Botol 600 ml, 16,4 g, barcode', '28'], ['Botol 600 ml, 16,4 g, tanpa barcode', '14'], ['Botol 1,5 L, 35 g, barcode', '65'], ['Botol masih berisi', '0']].map(([a, b]) => (
+        <Text style={[font.body, { fontWeight: '700' }]}>Poin = (berat g × 1 + volume ml ÷ 100 × 2) × faktor pengenalan × pengali kampanye</Text>
+        <Text style={[font.small, { marginTop: 6 }]}>Produk dikenali pasti: faktor 1 · hanya ukurannya yang terbaca: 0,5 · dibulatkan · 1–120 per botol · berat dibatasi berat kosong produk × 1,2 · ditolak = 0. Dihitung di server, bukan di HP.</Text>
+        {[['Botol 330 ml, 14 g, dikenali', '21'], ['Botol 600 ml, 16,4 g, dikenali', '28'], ['Botol 600 ml, 16,4 g, hanya ukuran', '14'], ['Botol 1,5 L, 35 g, dikenali', '65'], ['Botol masih berisi', '0']].map(([a, b]) => (
           <View key={a} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colors.border }}>
             <Text style={font.small}>{a}</Text><Text style={{ fontWeight: '800', color: colors.primary }}>{b}</Text>
           </View>
@@ -215,7 +215,7 @@ export default function HowItWorks() {
           </View>
         ))}
       </Card>
-      <Banner tone="warning" icon="construct" text="Status perangkat: firmware Smart Lid v2 sudah diuji di simulasi host, tetapi BELUM diuji pada ESP32 dan mesin fisik." />
+      <Banner tone="warning" icon="construct" text="Status perangkat: mesin dengan kamera AI ini masih rancangan dan BELUM diuji pada perangkat fisik maupun di lapangan." />
     </Screen>
   );
 }

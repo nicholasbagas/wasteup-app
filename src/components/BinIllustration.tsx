@@ -18,19 +18,21 @@ const C = {
   metal: '#9AA3A0', label: '#11704A', red: '#C8372D', amber: '#E0A100',
 };
 
-/** Komponen bernomor untuk tampilan potongan (sesuai pin firmware v2). */
+/**
+ * Komponen bernomor untuk tampilan potongan. Mengikuti rancangan makalah OPI 2026 (Bab IV C):
+ * kamera ESP32-CAM + OpenCV + MobileNet SSD untuk mengenali botol, sensor berat untuk menimbang.
+ * Rancangan ini belum diuji di lapangan.
+ */
 export const CUTAWAY_PARTS: { n: number; name: string; detail: string }[] = [
-  { n: 1, name: 'LCD ILI9488 3,5″', detail: 'Menampilkan QR sesi (berganti 30 dtk) & status · SPI CS5 RST4 DC2 MOSI23 SCK18' },
-  { n: 2, name: 'Lubang masuk Ø110 mm + cincin LED WS2812B', detail: 'Botol masuk rebah, bagian bawah dulu · LED GPIO26' },
-  { n: 3, name: 'Lorong pemeriksaan akrilik bening', detail: 'Lebar dalam 124 mm' },
-  { n: 4, name: 'Scanner barcode GM65', detail: 'Di atap lorong, membaca barcode yang menghadap ke atas · RX34 TX25' },
-  { n: 5, name: '2 × sensor ToF VL53L0X', detail: 'Mengukur diameter bila barcode tidak terbaca · SDA21 SCL22 XSHUT32' },
-  { n: 6, name: 'Talang V + load cell 3 kg (HX711)', detail: 'Menimbang botol · DT16 SCK17' },
-  { n: 7, name: 'Sensor induktif LJ12A3', detail: 'Mendeteksi logam/kaleng → ditolak · GPIO35 via PC817' },
-  { n: 8, name: 'Servo MG996R', detail: 'Memiringkan talang ±35° saat botol diterima · GPIO13' },
-  { n: 9, name: 'Ultrasonik (level isi)', detail: 'Di bawah dek, mengukur kepenuhan tong · TRIG14 ECHO33' },
-  { n: 10, name: 'ESP32 DOIT DEVKIT V1', detail: 'Pengendali utama, Wi-Fi ke server, HMAC-SHA256' },
-  { n: 11, name: 'Tombol Mulai/Selesai + buzzer', detail: 'Tombol GPIO15 · buzzer GPIO19' },
+  { n: 1, name: 'Layar LCD 3,5″', detail: 'Menampilkan status dan QR struk' },
+  { n: 2, name: 'Lubang masuk Ø110 mm + cincin LED', detail: 'Botol dimasukkan satu per satu' },
+  { n: 3, name: 'Lorong pemeriksaan akrilik bening', detail: 'Tempat botol difoto dan ditimbang' },
+  { n: 4, name: 'Kamera ESP32-CAM', detail: 'Di atap lorong, memotret botol. Gambar diolah OpenCV lalu dikenali model AI MobileNet SSD (jenis & ukuran botol, kaleng/logam, bukan botol).' },
+  { n: 5, name: 'Talang + sensor berat (load cell)', detail: 'Menimbang botol' },
+  { n: 6, name: 'Servo', detail: 'Memiringkan talang saat botol diterima' },
+  { n: 7, name: 'Sensor ultrasonik (level isi)', detail: 'Di bawah dek, mengukur kepenuhan tong' },
+  { n: 8, name: 'Mikrokontroler ESP32', detail: 'Pengendali utama, Wi-Fi ke server, tanda tangan QR struk' },
+  { n: 9, name: 'Tombol Mulai/Selesai + buzzer', detail: 'Memulai dan mengakhiri setoran' },
 ];
 
 function Body() {
@@ -105,39 +107,34 @@ function Cutaway({ highlight, tilt }: { highlight?: number[]; tilt?: boolean }) 
       <Num x={20} y={180} n={2} hl={hl(2)} />
       {/* Lorong akrilik */}
       <Rect x={44} y={140} width={250} height={76} rx={4} fill={C.acrylic} stroke={C.acrylicEdge} strokeWidth={1.5} />
-      <Num x={160} y={132} n={3} hl={hl(3)} />
-      {/* Sensor atap */}
-      <Rect x={120} y={124} width={44} height={14} rx={2} fill="#2A2F2C" />
-      <Path d="M142 138 L130 206 M142 138 L154 206" stroke={C.red} strokeWidth={1} strokeDasharray="3 3" opacity={0.7} />
+      <Num x={240} y={160} n={3} hl={hl(3)} />
+      {/* Kamera ESP32-CAM di atap lorong + sudut pandangnya */}
+      <Rect x={126} y={122} width={34} height={16} rx={3} fill="#2A2F2C" />
+      <Circle cx={143} cy={136} r={5} fill="#0B0F0D" stroke="#9AA3A0" strokeWidth={1.5} />
+      <Path d="M143 141 L96 206 L190 206 Z" fill="rgba(224,161,0,0.12)" stroke={C.amber} strokeWidth={1} strokeDasharray="3 3" />
       <Num x={110} y={116} n={4} hl={hl(4)} />
-      <Rect x={190} y={126} width={14} height={10} fill="#5B2A86" />
-      <Rect x={226} y={126} width={14} height={10} fill="#5B2A86" />
-      <Num x={248} y={116} n={5} hl={hl(5)} />
       {/* Talang V di atas load cell, berporos */}
       <G rotation={tilt ? 12 : 0} origin="270, 214">
         <Path d="M60 196 L280 196 L274 214 L66 214 Z" fill="#E5EAE7" stroke={C.metal} strokeWidth={2} />
         <Ellipse cx={150} cy={190} rx={70} ry={10} fill="rgba(61,186,128,0.35)" stroke="#3DBA80" strokeWidth={1.5} />
       </G>
       <Rect x={140} y={218} width={60} height={8} fill="#B0B8B4" />
-      <Num x={110} y={232} n={6} hl={hl(6)} />
-      {/* Induktif */}
-      <Rect x={226} y={218} width={10} height={14} fill="#E0A100" />
-      <Num x={250} y={238} n={7} hl={hl(7)} />
+      <Num x={110} y={232} n={5} hl={hl(5)} />
       {/* Servo */}
       <Rect x={286} y={196} width={24} height={30} rx={3} fill="#1F2A24" />
-      <Num x={318} y={186} n={8} hl={hl(8)} />
+      <Num x={318} y={186} n={6} hl={hl(6)} />
       {/* Lubang jatuh ke badan tong (belakang) */}
       <Path d="M250 266 L300 266" stroke="#0B0F0D" strokeWidth={6} />
       {tilt ? <Path d="M290 230 q10 30 0 60" stroke="#3DBA80" strokeWidth={2.5} fill="none" strokeDasharray="5 4" /> : null}
       {/* Ultrasonik di bawah dek */}
       <Rect x={70} y={268} width={36} height={12} rx={3} fill="#1D5FA8" />
       <Path d="M80 280 L72 330 M96 280 L104 330" stroke="#1D5FA8" strokeWidth={1} strokeDasharray="3 3" />
-      <Num x={60} y={300} n={9} hl={hl(9)} />
+      <Num x={60} y={300} n={7} hl={hl(7)} />
       {/* ESP32 di belakang atas */}
       <Rect x={250} y={76} width={50} height={36} rx={3} fill="#1B3A6B" />
       <Rect x={262} y={84} width={20} height={14} fill="#C0C7CF" />
-      <Num x={312} y={70} n={10} hl={hl(10)} />
-      <Num x={210} y={86} n={11} hl={hl(11)} />
+      <Num x={312} y={70} n={8} hl={hl(8)} />
+      <Num x={210} y={86} n={9} hl={hl(9)} />
       <Circle cx={226} cy={96} r={6} fill="#3DBA80" />
     </G>
   );

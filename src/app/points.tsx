@@ -119,7 +119,7 @@ export default function WalletScreen() {
           </Card>
           <Card style={{ marginTop: space.sm }}>
             <Text style={{ color: colors.gold, fontWeight: '700' }}>Contoh perhitungan</Text>
-            {[['Botol 600 ml, 16,4 g, barcode terbaca', '28'], ['Botol 600 ml, barcode tidak terbaca', '14'], ['Botol 1,5 L, 35 g, barcode terbaca', '65'], ['Botol masih berisi', '0']].map(([a, b], i, arr) => (
+            {[['Botol 600 ml, 16,4 g, dikenali', '28'], ['Botol 600 ml, hanya ukuran', '14'], ['Botol 1,5 L, 35 g, dikenali', '65'], ['Botol masih berisi', '0']].map(([a, b], i, arr) => (
               <View key={a} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: i < arr.length - 1 ? 1 : 0, borderBottomColor: colors.border, gap: 12 }}>
                 <Text style={[font.small, { flex: 1 }]}>{a}</Text><Text style={{ fontWeight: '800', color: b === '0' ? colors.textMuted : colors.secondary }}>{b} Poin</Text>
               </View>
@@ -134,7 +134,7 @@ export default function WalletScreen() {
 
       <View style={{ marginTop: space.lg, backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg }}>
         <Text style={{ color: colors.gold, fontWeight: '700', fontSize: 14 }}>Rumus Perhitungan Poin</Text>
-        <Text style={[font.small, { marginTop: 6, color: colors.text }]}>Poin = (gram × 1 + ml/100 × 2) × (barcode ? 1 : 0,5) × pengali kampanye (normal 1×)</Text>
+        <Text style={[font.small, { marginTop: 6, color: colors.text }]}>Poin = (gram × 1 + ml/100 × 2) × (dikenali ? 1 : 0,5) × pengali kampanye (normal 1×)</Text>
         <Text style={[font.tiny, { marginTop: 6 }]}>Dibulatkan, 1–120 poin per botol. Botol ditolak = 0 poin.</Text>
       </View>
     </Screen>

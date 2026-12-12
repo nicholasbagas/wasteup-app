@@ -75,8 +75,8 @@ export default function TransactionDetail() {
         <Row label="Jenis botol" value={bottleLabel({ ...d, product_name: d.products?.product_name })} />
         <Row label="Berat dihitung" value={d.weight_used_g != null ? fmtWeight(d.weight_used_g) : '-'} />
         <Row label="Volume" value={d.volume_ml ? fmtVolume(d.volume_ml) : '-'} />
-        <Row label="Barcode" value={d.barcode_read ? `Terbaca (${d.barcode})` : 'Tidak terbaca (ukuran dari ToF)'} />
-        <Row label="Faktor barcode" value={fmtDec(d.barcode_factor)} />
+        <Row label="Pengenalan" value={d.barcode_read ? `Produk dikenali${d.barcode ? ` (${d.barcode})` : ''}` : 'Hanya ukuran yang terbaca'} />
+        <Row label="Faktor pengenalan" value={fmtDec(d.barcode_factor)} />
         <Row label="Pengali kampanye" value={`× ${fmtDec(d.campaign_multiplier)}`} />
         {led ? <Row label="Saldo setelahnya" value={fmtInt(led.balance_after)} /> : null}
         <Row label="ID transaksi" value={d.id} mono />

@@ -187,7 +187,7 @@ export default function ActiveSession() {
         {session.session_status === 'pending' ? (
           <Banner tone="info" icon="hourglass" text="Server sudah membuat sesi. Menunggu mesin mengambilnya (biasanya beberapa detik). Layar mesin akan menyapamu." />
         ) : (
-          <Banner tone="success" icon="checkmark-circle" text="Mesin SIAP DIGUNAKAN. Masukkan botol plastik satu per satu: rebah, bagian bawah dulu, barcode menghadap ke atas." />
+          <Banner tone="success" icon="checkmark-circle" text="Mesin SIAP DIGUNAKAN. Masukkan botol plastik satu per satu dan tunggu mesin selesai memeriksa tiap botol." />
         )}
         <View style={{ flexDirection: 'row', gap: space.sm }}>
           <MiniStat label="Botol diterima" value={fmtInt(session.total_bottles)} />
